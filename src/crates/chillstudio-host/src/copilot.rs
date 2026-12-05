@@ -268,16 +268,14 @@ pub fn parse_gemini_commands(response_body: &str, project: &Project) -> Result<V
             rate_den: project.active().video.rate_den,
         },
     );
-    let mut valid = Vec::with_capacity(raw_commands.len());
-    if let Some(mut stage) = chillstudio_project::Editor::from_document(&doc) {
-        for cmd in raw_commands {
-            if stage.apply(cmd.clone()).is_ok() {
-                valid.push(cmd);
-            }
-        }
+    let valid: Vec<Command> = if let Some(mut stage) = chillstudio_project::Editor::from_document(&doc) {
+        raw_commands
+            .into_iter()
+            .filter(|cmd| stage.apply(cmd.clone()).is_ok())
+            .collect()
     } else {
-        valid = raw_commands;
-    }
+        raw_commands
+    };
 
     if valid.is_empty() {
         return Err("AI produced no applicable commands for this timeline".to_owned());

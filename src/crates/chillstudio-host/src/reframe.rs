@@ -200,7 +200,7 @@ pub fn generate_shorts(
         Vec::new()
     };
 
-    let min_dur = 15.0_f64.min(max_duration * 0.5).max(5.0);
+    let min_dur = (max_duration * 0.5).clamp(5.0, 15.0);
     let highlights = find_viral_highlights(
         &samples,
         8_000,

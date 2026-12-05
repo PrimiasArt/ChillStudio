@@ -1444,7 +1444,7 @@ pub fn studio_voice_cleanup_commands(project: &Project, clip_id: Option<&str>) -
             if let Some(target) = clip_id {
                 return clip.id == target;
             }
-            if clip.muted {
+            if clip.muted == Some(true) {
                 return false;
             }
             match clip.kind {
