@@ -227,10 +227,12 @@ pub fn parse_gemini_commands(response_body: &str, project: &Project) -> Result<V
     if extracted_text.trim().is_empty()
         && let Some(cand_text) = root
             .get("candidates")
-            .and_then(|c| c.get(0))
+            .and_then(|c| c.as_array())
+            .and_then(|c| c.first())
             .and_then(|c| c.get("content"))
             .and_then(|c| c.get("parts"))
-            .and_then(|p| p.get(0))
+            .and_then(|p| p.as_array())
+            .and_then(|p| p.first())
             .and_then(|p| p.get("text"))
             .and_then(|t| t.as_str())
     {

@@ -556,7 +556,7 @@ pub fn speaker_offset_x_for_center(u: f64, source_aspect: f64, target_aspect: f6
         return 0.0;
     }
     let fill_scale = (source_aspect / target_aspect).clamp(ranges::MIN_SCALE, ranges::MAX_SCALE);
-    let max_pan = (0.5 * (fill_scale - 1.0)).max(0.0).min(ranges::MAX_OFFSET);
+    let max_pan = (0.5 * (fill_scale - 1.0)).clamp(0.0, ranges::MAX_OFFSET);
     ((0.5 - u.clamp(0.0, 1.0)) * fill_scale).clamp(-max_pan, max_pan)
 }
 
