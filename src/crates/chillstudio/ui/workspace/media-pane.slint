@@ -1931,72 +1931,12 @@ export component ShapeGrid inherits Rectangle {
         { id: "rec-badge", label: "REC Dot", commands: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", tint: #ef4444 },
     ];
 
-    property <[ShapeCardData]> all-shapes: [
-        { id: "square", label: I18n.t("mediaPane.shapeSquare"), commands: "M4 4h16v16H4z", tint: #00000000 },
-        { id: "rounded-square", label: "Rounded Box", commands: "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z", tint: #00000000 },
-        { id: "circle", label: I18n.t("mediaPane.shapeCircle"), commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0", tint: #00000000 },
-        { id: "ring", label: "Ring Frame", commands: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M7.5 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0", tint: #00000000 },
-        { id: "pill", label: "Pill Capsule", commands: "M8 7h8a5 5 0 0 1 0 10H8a5 5 0 0 1 0-10z", tint: #00000000 },
-        { id: "triangle", label: I18n.t("mediaPane.shapeTriangle"), commands: "M12 4l9 16H3z", tint: #00000000 },
-        { id: "diamond", label: "Diamond", commands: "M12 3l9 9-9 9-9-9z", tint: #00000000 },
-        { id: "pentagon", label: "Pentagon", commands: "M12 3l9 6.5-3.4 10.5H6.4L3 9.5z", tint: #00000000 },
-        { id: "hexagon", label: "Hexagon", commands: "M12 3l8 4.5v9L12 21l-8-4.5v-9z", tint: #00000000 },
-        { id: "octagon", label: "Octagon", commands: "M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z", tint: #00000000 },
-        { id: "parallelogram", label: I18n.t("mediaPane.shapeParallelogram"), commands: "M8 5h13l-5 14H3z", tint: #00000000 },
-        { id: "trapezoid", label: I18n.t("mediaPane.shapeTrapezoid"), commands: "M8 5h8l5 14H3z", tint: #00000000 },
-        { id: "star-four", label: "Sparkle 4", commands: "M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z", tint: #fde047 },
-        { id: "star-five", label: "Gold Star", commands: "M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z", tint: #facc15 },
-        { id: "star-six", label: "Star 6", commands: "M12 2l2.4 5.6L20 6l-2.6 5.5L20 17l-5.6-1.6L12 21l-2.4-5.6L4 17l2.6-5.5L4 6l5.6 1.6z", tint: #fde047 },
-        { id: "star-eight", label: "Starburst 8", commands: "M12 2l2 5.2 5.1-2.1-2.1 5.1L22 12l-5 1.8 2.1 5.1-5.1-2.1L12 22l-2-5.2-5.1 2.1 2.1-5.1L2 12l5-1.8-2.1-5.1 5.1 2.1z", tint: #fbbf24 },
-        { id: "burst-twelve", label: "Sale Burst", commands: "M12 2l1.8 3.6L17.5 3l-.2 4 3.9-.8-2 3.5 3.3 2.3-3.3 2.3 2 3.5-3.9-.8.2 4-3.7-2.6L12 22l-1.8-3.6L6.5 21l.2-4-3.9.8 2-3.5L1.5 12l3.3-2.3-2-3.5 3.9.8-.2-4 3.7 2.6z", tint: #ff3b5c },
-        { id: "scallop-badge", label: "Sticker Seal", commands: "M12 3c1.5 0 2.2 1.2 3.5 1.8 1.3.6 2.7.2 3.5 1.3.8 1.1.2 2.5.6 3.9.4 1.4 1.6 2.1 1.1 3.5-.5 1.4-1.9 1.6-2.8 2.7-.9 1.1-.7 2.6-2 3.2-1.3.6-2.5-.4-3.9-.4s-2.6 1-3.9.4c-1.3-.6-1.1-2.1-2-3.2-.9-1.1-2.3-1.3-2.8-2.7-.5-1.4.7-2.1 1.1-3.5.4-1.4-.2-2.8.6-3.9.8-1.1 2.2-.7 3.5-1.3C9.8 4.2 10.5 3 12 3z", tint: #38bdf8 },
-        { id: "shield-badge", label: "Shield Crest", commands: "M12 3l8 3.2v5.4c0 5-3.4 8.2-8 9.9-4.6-1.7-8-4.9-8-9.9V6.2z", tint: #818cf8 },
-        { id: "ribbon-banner", label: "Ribbon", commands: "M3 7h18l-2.6 5L21 17H3l2.6-5z", tint: #ec4899 },
-        { id: "ticket-stub", label: "Ticket", commands: "M3 6h18v4a2.2 2.2 0 0 0 0 4v4H3v-4a2.2 2.2 0 0 0 0-4z", tint: #f59e0b },
-        { id: "crown", label: "Crown", commands: "M4 19L2.5 7l5.5 5L12 5l4 7 5.5-5L20 19z", tint: #facc15 },
-        { id: "line", label: I18n.t("mediaPane.shapeLine"), commands: "M3 12h18", tint: #00000000 },
-        { id: "arrow", label: I18n.t("mediaPane.shapeArrow"), commands: "M3 12h18 M15 6l6 6-6 6", tint: #00000000 },
-        { id: "arrow-left", label: "Arrow Left", commands: "M21 12H3 M9 6l-6 6 6 6", tint: #ffd60a },
-        { id: "arrow-up", label: "Arrow Up", commands: "M12 21V3 M6 9l6-6 6 6", tint: #ffd60a },
-        { id: "arrow-down", label: "Arrow Down", commands: "M12 3v18 M6 15l6 6 6-6", tint: #ffd60a },
-        { id: "double-arrow", label: "Double Arrow", commands: "M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4", tint: #ffd60a },
-        { id: "block-arrow", label: "Block Arrow", commands: "M3 9h10V5l8 7-8 7v-4H3z", tint: #ff2d55 },
-        { id: "chevron-right", label: "Double Chevron", commands: "M6 6l6 6-6 6 M13 6l6 6-6 6", tint: #38bdf8 },
-        { id: "curved-arrow", label: "Curved Arrow", commands: "M4 18C4 9 11 6 20 8 M16 4l4 4-4 4", tint: #fbbf24 },
-        { id: "cursor-hand", label: "Click Cursor", commands: "M6 3l12 10-5.2.8 2.8 5.8-2.6 1.2-2.7-5.8L6 18.5z", tint: #f8fafc },
-        { id: "speech-bubble", label: "Speech Box", commands: "M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-4 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", tint: #f8fafc },
-        { id: "speech-oval", label: "Comic Balloon", commands: "M12 4c5 0 9 3.1 9 7s-4 7-9 7c-1.3 0-2.5-.2-3.6-.6L4 20l1.2-3.8C3.8 15 3 13.1 3 11c0-3.9 4-7 9-7z", tint: #f8fafc },
-        { id: "thought-cloud", label: "Thought Cloud", commands: "M7 15h10a3.5 3.5 0 0 0 .5-7A5 5 0 0 0 8 6.5 3.8 3.8 0 0 0 7 15z M7 18.5a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0 M4.5 21a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0", tint: #e2e8f0 },
-        { id: "shout-burst", label: "Comic Shout", commands: "M12 2l2.2 3.5L18.5 3l-1 4.2L22 8l-3.2 4L22 16l-4.5.8 1.2 4.2-4.5-2.5L12 22l-2.2-3.5L5.5 21l1-4.2L2 16l3.2-4L2 8l4.5-.8L5.3 3l4.5 2.5z", tint: #fde047 },
-        { id: "quote-mark", label: "Quote Marks", commands: "M4 6h6v6l-3 6H4.5l2.5-6H4z M14 6h6v6l-3 6h-2.5l2.5-6H14z", tint: #c084fc },
-        { id: "exclamation-pop", label: "Alert !", commands: "M9.5 3h5l-1 11h-3z M10 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0", tint: #ef4444 },
-        { id: "question-pop", label: "Hook ?", commands: "M8.5 8a3.5 3.5 0 1 1 5.2 3c-1.2.8-1.7 1.4-1.7 3 M12 18.5a1.5 1.5 0 1 0 0.01 0", tint: #f97316 },
-        { id: "tag-label", label: "Price Tag", commands: "M3 3h8l10 10-8 8L3 11z M7 8a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0", tint: #10b981 },
-        { id: "heart", label: "Heart", commands: "M12 20.5s-8-4.8-8-10.8A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8 3.1c0 6-8 10.8-8 10.8z", tint: #ff2d55 },
-        { id: "heart-broken", label: "Heartbreak", commands: "M12 20.5s-8-4.8-8-10.8A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8 3.1c0 6-8 10.8-8 10.8z M12 6.8l-1.5 3.5 3 2.2-1.5 4.5", tint: #f43f5e },
-        { id: "flame", label: "Fire Flame", commands: "M12.5 2.5c3.5 4 5.5 7.2 5.5 11a6 6 0 0 1-12 0c0-2.8 1.4-5.2 3.2-6.8-.2 1.8.8 2.8 1.8 2.8 0-2.6.5-4.8 1.5-7z", tint: #ff6b1a },
-        { id: "lightning", label: "Lightning", commands: "M13 2L4 13h7l-2 9 11-12h-7z", tint: #facc15 },
-        { id: "droplet", label: "Sweat Drop", commands: "M12 3s6.5 7.2 6.5 12a6.5 6.5 0 0 1-13 0C5.5 10.2 12 3 12 3z", tint: #38bdf8 },
-        { id: "cloud", label: "Cloud", commands: "M6.5 18h11a4 4 0 0 0 .6-7.9A5.5 5.5 0 0 0 7.4 8.5 4.3 4.3 0 0 0 6.5 18z", tint: #cbd5e1 },
-        { id: "crescent-moon", label: "Moon", commands: "M15.5 3.5a8.5 8.5 0 1 0 5 15A7 7 0 0 1 15.5 3.5z", tint: #fde047 },
-        { id: "smiley", label: "Smiley", commands: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M9 10h.01 M15 10h.01 M8.5 14.5c1 1.8 2.2 2.5 3.5 2.5s2.5-.7 3.5-2.5", tint: #facc15 },
-        { id: "play-badge", label: "Play Button", commands: "M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z M10 8.8v6.4L15.5 12z", tint: #ef4444 },
-        { id: "check-badge", label: "Verified Check", commands: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M8.5 12.2l2.4 2.4 4.8-4.8", tint: #22c55e },
-        { id: "cross-mark", label: "Wrong Cross", commands: "M6 6l12 12 M18 6L6 18", tint: #ef4444 },
-        { id: "plus-mark", label: "Plus Sign", commands: "M12 5v14 M5 12h14", tint: #38bdf8 },
-        { id: "location-pin", label: "Location Pin", commands: "M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 1 1 13 0C18.5 15.4 12 21 12 21z M9.8 10.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0", tint: #ef4444 },
-        { id: "music-note", label: "Music Note", commands: "M9 18V6l10-2v12 M5 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M15 16a2 2 0 1 0 4 0a2 2 0 1 0-4 0", tint: #c084fc },
-        { id: "corner-frame", label: "HUD Frame", commands: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5", tint: #f8fafc },
-        { id: "rec-badge", label: "REC Dot", commands: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", tint: #ef4444 },
-    ];
-
     property <[ShapeCardData]> shapes: root.category == 1 ? root.cat1
         : root.category == 2 ? root.cat2
         : root.category == 3 ? root.cat3
         : root.category == 4 ? root.cat4
         : root.category == 5 ? root.cat5
-        : root.category == 6 ? root.cat6
-        : root.all-shapes;
+        : root.cat6;
 
     property <length> gap: 8px;
     property <length> min-card: 88px;
@@ -2166,38 +2106,10 @@ component StarterTemplateGrid inherits Rectangle {
         { id: "breaking-news-169", title: "Breaking News", subtitle: "LIVE Dot + Ticker", aspect: "16:9", accent: #dc2626 },
     ];
 
-    property <[StarterTemplateCardData]> all-templates: [
-        { id: "tiktok-hormozi-hook", title: "Viral Hook 9:16", subtitle: "Hook + Bold Caption", aspect: "9:16", accent: #ffd60a },
-        { id: "podcast-clip-916", title: "Podcast Split 9:16", subtitle: "Speaker + Quote Pill", aspect: "9:16", accent: #38bdf8 },
-        { id: "storytime-diary-916", title: "Storytime Vlog", subtitle: "Part Badge + Soft Sub", aspect: "9:16", accent: #f9a8d4 },
-        { id: "kbeauty-grwm-916", title: "GRWM Aesthetic", subtitle: "Sparkle + Porcelain", aspect: "9:16", accent: #fda4af },
-        { id: "food-review-916", title: "Review Ẩm Thực", subtitle: "Star + 10/10 Rating", aspect: "9:16", accent: #fb923c },
-        { id: "travel-reel-916", title: "Travel Check-in", subtitle: "Pin + Amalfi Summer", aspect: "9:16", accent: #34d399 },
-        { id: "fitness-workout-916", title: "Gym & Workout", subtitle: "Bolt + Set Counter", aspect: "9:16", accent: #a3e635 },
-        { id: "music-lyrics-916", title: "Chill Lyrics", subtitle: "Note + Dalat Mist", aspect: "9:16", accent: #c084fc },
-        { id: "youtube-opener-169", title: "YouTube Intro", subtitle: "Headline + Subscribe", aspect: "16:9", accent: #ef4444 },
-        { id: "tech-review-169", title: "Tech Review HUD", subtitle: "Viewfinder + 4K Spec", aspect: "16:9", accent: #22d3ee },
-        { id: "tutorial-steps-169", title: "Step-by-Step Guide", subtitle: "Step #01 + Pro Tip", aspect: "16:9", accent: #3b82f6 },
-        { id: "interview-docu-169", title: "Documentary Bio", subtitle: "Nameplate + Eterna", aspect: "16:9", accent: #f8fafc },
-        { id: "top-countdown-169", title: "Top 5 Countdown", subtitle: "Rank Shield + Bar", aspect: "16:9", accent: #facc15 },
-        { id: "channel-outro-169", title: "End Screen Outro", subtitle: "Next Video + CTA", aspect: "16:9", accent: #f43f5e },
-        { id: "cinema-anamorphic", title: "Cinema 2.39:1", subtitle: "Wide Title + Dune", aspect: "16:9", accent: #fde68a },
-        { id: "cafe-vlog-169", title: "Seoul Cafe Vlog", subtitle: "Timestamp + Autumn", aspect: "16:9", accent: #fcd34d },
-        { id: "retro-camcorder", title: "1998 Camcorder", subtitle: "REC HUD + Date", aspect: "16:9", accent: #ef4444 },
-        { id: "film-noir-chapter", title: "Film Noir Chapter", subtitle: "Kodak Tri-X + Act I", aspect: "16:9", accent: #e4e4e7 },
-        { id: "wedding-highlight", title: "Wedding Save Date", subtitle: "Heart + Ivory Silk", aspect: "16:9", accent: #fef3c7 },
-        { id: "flash-sale-916", title: "Flash Sale -50%", subtitle: "Sale Burst + CTA", aspect: "9:16", accent: #ff3b5c },
-        { id: "product-launch-11", title: "Product Drop 1:1", subtitle: "New Arrival + Tag", aspect: "1:1", accent: #10b981 },
-        { id: "esports-mvp-169", title: "Gaming MVP", subtitle: "Crown + Neon Grade", aspect: "16:9", accent: #facc15 },
-        { id: "cyberpunk-promo", title: "Cyberpunk Teaser", subtitle: "Neon + Terminal", aspect: "16:9", accent: #ec4899 },
-        { id: "breaking-news-169", title: "Breaking News", subtitle: "LIVE Dot + Ticker", aspect: "16:9", accent: #dc2626 },
-    ];
-
     property <[StarterTemplateCardData]> entries: root.category == 1 ? root.cat1
         : root.category == 2 ? root.cat2
         : root.category == 3 ? root.cat3
-        : root.category == 4 ? root.cat4
-        : root.all-templates;
+        : root.cat4;
 
     property <length> gap: 8px;
     property <length> min-card: 124px;
@@ -3103,7 +3015,15 @@ export component MediaPane inherits Rectangle {
                         text: I18n.t("mediaPane.noCustomStickersYet");
                     }
 
-                    if root.sticker-category != 7: ShapeGrid {
+                    if root.sticker-category == 0: VerticalLayout {
+                        spacing: 10px;
+                        for cat-idx in [1, 2, 3, 4, 5, 6]: ShapeGrid {
+                            category: cat-idx;
+                            placed(shape, label) => { root.add-shape(shape, label); }
+                        }
+                    }
+
+                    if root.sticker-category >= 1 && root.sticker-category <= 6: ShapeGrid {
                         category: root.sticker-category;
                         placed(shape, label) => { root.add-shape(shape, label); }
                     }
@@ -3202,7 +3122,15 @@ export component MediaPane inherits Rectangle {
                         clicked => { root.save-template(); }
                     }
 
-                    if root.template-category != 5: StarterTemplateGrid {
+                    if root.template-category == 0: VerticalLayout {
+                        spacing: 10px;
+                        for cat-idx in [1, 2, 3, 4]: StarterTemplateGrid {
+                            category: cat-idx;
+                            applied(id) => { root.apply-starter-template(id); }
+                        }
+                    }
+
+                    if root.template-category >= 1 && root.template-category <= 4: StarterTemplateGrid {
                         category: root.template-category;
                         applied(id) => { root.apply-starter-template(id); }
                     }
