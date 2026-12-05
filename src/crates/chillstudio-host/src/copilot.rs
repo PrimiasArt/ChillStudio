@@ -259,7 +259,6 @@ pub fn parse_gemini_commands(response_body: &str, project: &Project) -> Result<V
     // Dry-run validate sequentially on an isolated copy of `project` so invalid
     // commands are rejected cleanly before touching the live session.
     let doc = chillstudio_project::to_document(
-        project,
         &chillstudio_project::DocumentSettings {
             name: "copilot-stage".to_owned(),
             width: project.active().video.width,
@@ -267,6 +266,7 @@ pub fn parse_gemini_commands(response_body: &str, project: &Project) -> Result<V
             rate_num: project.active().video.rate_num,
             rate_den: project.active().video.rate_den,
         },
+        project,
     );
     let valid: Vec<Command> = if let Some(mut stage) = chillstudio_project::Editor::from_document(&doc) {
         raw_commands
