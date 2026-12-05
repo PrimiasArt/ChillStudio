@@ -1,0 +1,18 @@
+id = "chillstudio.new-arrival-mint"
+name = "New Arrival"
+language = "Latin"
+order = 53
+offsetY = -0.32
+sample = "NEW"
+
+[style]
+content = "RA MẮT PHIÊN BẢN MỚI"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.056
+color = "#064e3b"
+background = "#6ee7b7f5"
+backgroundRadius = 0.026
+backgroundPaddingX = 0.03
+backgroundPaddingY = 0.012
+tracking = 0.006

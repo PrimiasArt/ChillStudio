@@ -1,0 +1,15 @@
+id = "chillstudio.half-off-deal"
+name = "50% Off Deal"
+language = "Latin"
+order = 52
+sample = "-50%"
+
+[style]
+content = "GIẢM NGAY 50%"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.105
+color = "#ffffff"
+strokeColor = "#e11d48"
+strokeWidth = 0.02
+shadow = true

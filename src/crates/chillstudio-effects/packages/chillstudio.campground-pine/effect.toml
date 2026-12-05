@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.campground-pine"
+name = "Campfire Pine"
+kind = "filter"
+category = "Scenery"
+order = 113
+intensity = "amount"
+description = "Pacific Northwest pine-needle greens and warm campfire amber."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

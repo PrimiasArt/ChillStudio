@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.pop-paper-cut"
+name = "Paper Cutout Tint"
+kind = "effect"
+category = "Cutout"
+order = 15
+intensity = "paper"
+description = "Editorial zine paper grain warmth over sticker and cutout layers."
+
+[[param]]
+key = "paper"
+label = "Paper Texture"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

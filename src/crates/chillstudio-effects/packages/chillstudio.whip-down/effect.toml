@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.whip-down"
+name = "Whip Down"
+kind = "transition"
+category = "Slide"
+order = 33
+description = "Fast downward vertical camera whip with directional motion blur."
+
+[[param]]
+key = "speed"
+label = "Speed"
+min = 20
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "slidedown"

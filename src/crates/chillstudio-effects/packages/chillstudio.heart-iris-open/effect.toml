@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.heart-iris-open"
+name = "Heart Reveal"
+kind = "transition"
+category = "Mask"
+order = 67
+description = "Romantic expanding heart cutout transition."
+
+[[param]]
+key = "soft"
+label = "Feather"
+min = 1
+max = 25
+default = 6
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleopen"

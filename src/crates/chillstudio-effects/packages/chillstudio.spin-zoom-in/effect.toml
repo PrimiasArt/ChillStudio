@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.spin-zoom-in"
+name = "Vortex Spin In"
+kind = "transition"
+category = "Spin"
+order = 38
+description = "Counter-rotating spiral zoom transition with smooth blend."
+
+[[param]]
+key = "twist"
+label = "Twist"
+min = 30
+max = 360
+default = 160
+step = 5
+unit = "deg"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "radial"

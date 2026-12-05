@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.frosted-glass"
+name = "Frosted Glass"
+kind = "effect"
+category = "Blur"
+order = 62
+intensity = "frost"
+description = "Textured architectural privacy glass refraction."
+
+[[param]]
+key = "frost"
+label = "Frost"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

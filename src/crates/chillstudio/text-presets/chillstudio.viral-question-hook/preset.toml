@@ -1,0 +1,18 @@
+id = "chillstudio.viral-question-hook"
+name = "Viral Hook ?"
+language = "Latin"
+order = 13
+offsetY = -0.26
+sample = "Why?"
+
+[style]
+content = "TẠI SAO 99% MỌI NGƯỜI SAI?"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.074
+color = "#ffffff"
+background = "#ef4444eb"
+backgroundRadius = 0.018
+backgroundPaddingX = 0.028
+backgroundPaddingY = 0.014
+shadow = true

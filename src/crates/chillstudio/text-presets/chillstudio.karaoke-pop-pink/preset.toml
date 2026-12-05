@@ -1,0 +1,16 @@
+id = "chillstudio.karaoke-pop-pink"
+name = "Karaoke Pop"
+language = "Latin"
+order = 11
+offsetY = 0.32
+sample = "Sing"
+
+[style]
+content = "Hát cùng giai điệu đêm nay"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.064
+color = "#ffffff"
+strokeColor = "#ec4899"
+strokeWidth = 0.014
+shadow = true

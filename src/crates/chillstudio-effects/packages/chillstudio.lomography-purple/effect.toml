@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.lomography-purple"
+name = "Lomo Chrome"
+kind = "filter"
+category = "Film"
+order = 79
+intensity = "amount"
+description = "Experimental indie film shifting greens and midtones toward surreal violet."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

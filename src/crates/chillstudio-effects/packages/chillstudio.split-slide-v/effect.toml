@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.split-slide-v"
+name = "Split Doors V"
+kind = "transition"
+category = "Slide"
+order = 37
+description = "Splits the outgoing shot vertically from the centre."
+
+[[param]]
+key = "feather"
+label = "Edge Softness"
+min = 0
+max = 20
+default = 3
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "vertopen"

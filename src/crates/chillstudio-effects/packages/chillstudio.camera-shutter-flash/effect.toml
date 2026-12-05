@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.camera-shutter-flash"
+name = "Paparazzi Flash"
+kind = "transition"
+category = "Light"
+order = 40
+description = "Crisp xenon camera flash burst across the cut."
+
+[[param]]
+key = "flash"
+label = "Flash Peak"
+min = 20
+max = 200
+default = 110
+step = 2
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fadewhite"

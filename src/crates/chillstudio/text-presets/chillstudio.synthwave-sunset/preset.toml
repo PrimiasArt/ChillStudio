@@ -1,0 +1,17 @@
+id = "chillstudio.synthwave-sunset"
+name = "Synthwave Sunset"
+language = "Latin"
+order = 21
+sample = "1984"
+
+[style]
+content = "RETRO WAVE"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+italic = true
+fontSize = 0.11
+color = "#fb923c"
+strokeColor = "#7c2d12"
+strokeWidth = 0.015
+shadow = true
+tracking = 0.014

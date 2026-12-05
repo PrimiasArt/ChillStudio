@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.pendulum-cam"
+name = "Pendulum Roll"
+kind = "effect"
+category = "Camera"
+order = 24
+intensity = "angle"
+description = "Smooth Dutch-angle pendulum camera rock."
+
+[[param]]
+key = "angle"
+label = "Swing Angle"
+min = 0
+max = 25
+default = 8
+step = 1
+unit = "deg"
+
+[wgsl]
+entry = "effect.wgsl"

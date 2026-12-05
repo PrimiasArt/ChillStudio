@@ -1,0 +1,17 @@
+id = "chillstudio.vaporwave-dream"
+name = "Vaporwave Dream"
+language = "Latin"
+order = 24
+sample = "DREAM"
+
+[style]
+content = "A E S T H E T I C"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+italic = true
+fontSize = 0.078
+color = "#f9a8d4"
+strokeColor = "#3b0764"
+strokeWidth = 0.012
+tracking = 0.018
+shadow = true

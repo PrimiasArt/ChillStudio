@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.avatar-biolum"
+name = "Pandora Teal"
+kind = "filter"
+category = "Cinematic"
+order = 67
+intensity = "amount"
+description = "Bioluminescent cyan-indigo twilight glow with vivid foliage."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

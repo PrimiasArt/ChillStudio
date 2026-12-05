@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.scanlines"
+name = "Scanline Overlay"
+kind = "effect"
+category = "Retro"
+order = 42
+intensity = "depth"
+description = "Crisp broadcast monitor horizontal scanline pattern."
+
+[[param]]
+key = "depth"
+label = "Line Depth"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

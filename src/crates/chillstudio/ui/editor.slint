@@ -8,7 +8,7 @@ import {
 import {
     CurveData, CurveGroupData, WheelData, WheelGroupData,
 } from "inspector/grading.slint";
-import { MediaFilter, MediaItemData, TextPresetData } from "workspace/media-pane.slint";
+import { CustomStickerData, MediaFilter, MediaItemData, TextPresetData } from "workspace/media-pane.slint";
 import { DockDivider, DockSide, SeatBox } from "dock.slint";
 import { PaneKind } from "workspace/pane-switcher.slint";
 import { MenuItemData } from "primitives/context-menu.slint";
@@ -114,6 +114,17 @@ export global Editor {
     /// The Stickers page placed a shape: which figure, and what to call
     /// the clip, in the interface's language.
     callback library-add-shape(shape: string, label: string);
+    in-out property <[CustomStickerData]> custom-stickers;
+    in-out property <bool> sticker-remove-bg: true;
+    in-out property <float> sticker-border-width: 14.0;
+    in-out property <int> sticker-border-tone: 0;
+    in-out property <bool> sticker-busy: false;
+    callback library-import-sticker();
+    callback library-place-custom-sticker(id: string);
+    callback library-delete-custom-sticker(id: string);
+    callback library-set-sticker-remove-bg(on: bool);
+    callback library-set-sticker-border(px: float);
+    callback library-set-sticker-border-tone(tone: int);
     callback library-apply-effect(effect-id: string);
     callback library-apply-transition(transition-id: string);
     /// Filters page: lay the look down as a layer at the playhead.
@@ -127,6 +138,7 @@ export global Editor {
     in-out property <string> library-audition;
     callback library-apply-audio(effect-id: string);
     callback library-save-template();
+    callback library-apply-starter-template(id: string);
     /// Filters page: import `.cube` tables as looks of the user's own.
     callback library-import-lut();
     /// Effects and Filters pages: read the user's effects folder again, so

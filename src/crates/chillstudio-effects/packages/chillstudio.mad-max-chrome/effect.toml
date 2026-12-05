@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.mad-max-chrome"
+name = "Fury Desert"
+kind = "filter"
+category = "Cinematic"
+order = 69
+intensity = "amount"
+description = "High-octane desert orange and cobalt sky blockbuster punch."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

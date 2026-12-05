@@ -1,0 +1,14 @@
+id = "chillstudio.cinema-wide-title"
+name = "Cinema Anamorphic"
+language = "Latin"
+order = 43
+sample = "FILM"
+
+[style]
+content = "CHILL STUDIO PICTURES"
+fontFamily = "Hanken Grotesk"
+fontWeight = 600
+fontSize = 0.064
+color = "#f8fafc"
+tracking = 0.032
+shadow = true

@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.taipei-night-market"
+name = "Night Market"
+kind = "filter"
+category = "Vibe"
+order = 86
+intensity = "amount"
+description = "Glowing red-amber paper lanterns and rich nocturnal street colours."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

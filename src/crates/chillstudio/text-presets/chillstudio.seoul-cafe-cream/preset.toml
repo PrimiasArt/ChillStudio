@@ -1,0 +1,17 @@
+id = "chillstudio.seoul-cafe-cream"
+name = "Seoul Cafe"
+language = "Latin"
+order = 33
+offsetY = 0.32
+sample = "Cafe"
+
+[style]
+content = "Một buổi chiều ở quán quen"
+fontFamily = "Hanken Grotesk"
+fontWeight = 600
+fontSize = 0.054
+color = "#fef3c7"
+strokeColor = "#451a03"
+strokeWidth = 0.008
+shadow = true
+tracking = 0.004

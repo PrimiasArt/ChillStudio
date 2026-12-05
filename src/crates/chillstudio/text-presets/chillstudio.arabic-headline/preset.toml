@@ -1,0 +1,16 @@
+id = "chillstudio.arabic-headline"
+name = "Arabic Modern"
+language = "Arabic"
+order = 68
+offsetY = 0.3
+sample = "عربي"
+
+[style]
+content = "لحظات لا تُنسى"
+fontFamily = "Segoe UI"
+fontWeight = 700
+fontSize = 0.074
+color = "#fde68a"
+strokeColor = "#18181b"
+strokeWidth = 0.012
+shadow = true

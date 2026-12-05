@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.lens-breathing"
+name = "Cinema Lens Breathe"
+kind = "effect"
+category = "Distort"
+order = 67
+intensity = "breathe"
+description = "Subtle organic anamorphic focal-length breathing."
+
+[[param]]
+key = "breathe"
+label = "Breathing"
+min = 0
+max = 100
+default = 40
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

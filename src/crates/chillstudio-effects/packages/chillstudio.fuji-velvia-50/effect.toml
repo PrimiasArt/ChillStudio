@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.fuji-velvia-50"
+name = "Velvia 50"
+kind = "filter"
+category = "Film"
+order = 74
+intensity = "amount"
+description = "Legendary slide film with rich emerald greens, deep blacks, and magenta sunsets."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

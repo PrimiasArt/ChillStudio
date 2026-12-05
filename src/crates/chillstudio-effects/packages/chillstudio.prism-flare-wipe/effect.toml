@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.prism-flare-wipe"
+name = "Prism Rainbow Wipe"
+kind = "transition"
+category = "Light"
+order = 43
+description = "Spectral prism rainbow band sweeping cleanly from left to right."
+
+[[param]]
+key = "prism"
+label = "Prism Glow"
+min = 10
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "smoothright"

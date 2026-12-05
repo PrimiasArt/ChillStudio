@@ -1,0 +1,16 @@
+id = "chillstudio.korean-kpop-sub"
+name = "K-Pop Variety"
+language = "Korean"
+order = 64
+offsetY = 0.3
+sample = "한글"
+
+[style]
+content = "대박 순간 하이라이트!"
+fontFamily = "Malgun Gothic"
+fontWeight = 800
+fontSize = 0.074
+color = "#fde047"
+strokeColor = "#ec4899"
+strokeWidth = 0.014
+shadow = true

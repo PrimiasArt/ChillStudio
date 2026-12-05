@@ -1,0 +1,19 @@
+[[probe]]
+name = "default"
+input = [0.8, 0.5, 0.3, 1]
+tolerance = 0.02
+expect = [0.19995, 0.125, 0.07501, 1.0]
+
+[[probe]]
+name = "minimum"
+at = "min"
+input = [0.8, 0.5, 0.3, 1]
+tolerance = 0.02
+expect = [0.78418, 0.49023, 0.29419, 1.0]
+
+[[probe]]
+name = "maximum"
+at = "max"
+input = [0.8, 0.5, 0.3, 1]
+tolerance = 0.02
+expect = [0.19995, 0.125, 0.07501, 1.0]

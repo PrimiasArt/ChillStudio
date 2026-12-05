@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.viewfinder-frame"
+name = "Camera Viewfinder"
+kind = "effect"
+category = "Film"
+order = 75
+intensity = "opacity"
+description = "Clean white cinema viewfinder corner brackets and subtle edge dim."
+
+[[param]]
+key = "opacity"
+label = "HUD Opacity"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

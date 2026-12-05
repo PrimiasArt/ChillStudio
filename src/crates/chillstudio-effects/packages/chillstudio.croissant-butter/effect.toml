@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.croissant-butter"
+name = "Bakery Warmth"
+kind = "filter"
+category = "Food"
+order = 99
+intensity = "amount"
+description = "Appetising golden-butter pastry crust and warm morning light."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.tilt-shift"
+name = "Miniature Tilt-Shift"
+kind = "effect"
+category = "Blur"
+order = 60
+intensity = "blur"
+description = "Sharp horizontal focus band with blurred top and bottom miniature depth."
+
+[[param]]
+key = "blur"
+label = "Defocus"
+min = 0
+max = 100
+default = 55
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

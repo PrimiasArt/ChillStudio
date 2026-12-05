@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.mirror-tunnel"
+name = "Infinity Zoom"
+kind = "effect"
+category = "Distort"
+order = 66
+intensity = "depth"
+description = "Nested picture-in-picture infinity mirror frames."
+
+[[param]]
+key = "depth"
+label = "Nesting"
+min = 10
+max = 90
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

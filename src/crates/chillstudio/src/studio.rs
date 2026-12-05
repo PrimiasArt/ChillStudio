@@ -624,6 +624,8 @@ pub struct Models {
     pub font_families: Rc<VecModel<SharedString>>,
     /// Those of them the font picker's search lets through.
     pub font_matches: Rc<VecModel<SharedString>>,
+    /// Saved user custom image stickers shown on the Stickers page.
+    pub custom_stickers: Rc<VecModel<CustomStickerData>>,
 }
 
 impl Models {
@@ -684,6 +686,7 @@ impl Models {
             language_presets: Rc::new(VecModel::default()),
             font_families: Rc::new(VecModel::default()),
             font_matches: Rc::new(VecModel::default()),
+            custom_stickers: Rc::new(VecModel::default()),
         }
     }
 }
@@ -958,6 +961,14 @@ pub struct Studio {
     /// release until the model has read what was under it, so the paint
     /// does not vanish before its answer arrives.
     pending_stroke: Option<(String, f32, bool)>,
+
+    // ── custom sticker studio ──
+    pub custom_stickers: Vec<chillstudio_host::stickers::CustomStickerInfo>,
+    custom_sticker_art: std::cell::RefCell<HashMap<String, slint::Image>>,
+    pub sticker_remove_bg: bool,
+    pub sticker_border_width: f32,
+    pub sticker_border_tone: i32,
+    pub sticker_busy: bool,
 }
 
 // ── conversions between the document and the window ─────────────────────
@@ -2165,6 +2176,12 @@ impl Studio {
             merge_job: None,
             region_job: None,
             pending_stroke: None,
+            custom_stickers: chillstudio_host::stickers::list_custom_stickers(&host.dirs),
+            custom_sticker_art: std::cell::RefCell::new(HashMap::new()),
+            sticker_remove_bg: true,
+            sticker_border_width: 14.0,
+            sticker_border_tone: 0,
+            sticker_busy: false,
             host,
         };
         studio.handle(crate::panes::Msg::Settings(
@@ -5088,13 +5105,8 @@ impl Studio {
             // painter sizes it, until the painter says.
             let shape = clip.shape.clone().unwrap_or_default();
             let side = shape.size.clamp(0.01, 2.0) * height;
-            let (w, h) = match shape.kind {
-                model::ShapeKind::Square | model::ShapeKind::Circle => (side, side),
-                model::ShapeKind::Triangle => (side, side * 0.866),
-                model::ShapeKind::Parallelogram | model::ShapeKind::Trapezoid => (side, side * 0.6),
-                model::ShapeKind::Line => (side, shape.stroke_width * height),
-                model::ShapeKind::Arrow => (side, (shape.stroke_width * 4.0).max(0.18) * side),
-            };
+            let (fx, fy) = shape.kind.box_factors(shape.stroke_width, shape.size);
+            let (w, h) = (side * fx, side * fy);
             (w * clip.scale / width, h * clip.scale / height)
         } else {
             let media = self.project().media_by_id(&clip.media_id);
@@ -7640,6 +7652,272 @@ impl Studio {
         );
     }
 
+    pub fn apply_starter_template(&mut self, id: &str) {
+        if self.session.is_none() {
+            return;
+        }
+        let tl = self.timeline();
+        let tl_id = tl.id.clone();
+        let video = tl.video;
+        let empty = tl.clips.is_empty();
+        let start = f64::from(self.playhead.max(0.0));
+        let Some(cmd) = chillstudio_project::starter_templates::build_starter_template(
+            id, &tl_id, video, empty, start,
+        ) else {
+            return;
+        };
+        let label = chillstudio_project::starter_templates::starter_templates()
+            .iter()
+            .find(|t| t.id == id)
+            .map(|t| t.name)
+            .unwrap_or("Template");
+        if let Some(last_id) = self.apply(cmd) {
+            self.selection = vec![last_id];
+        }
+        self.notify(&tf("studio.appliedStarterTemplate", &[&label]), false);
+    }
+
+    // ── custom sticker studio ──
+
+    pub fn set_sticker_remove_bg(&mut self, on: bool) {
+        self.sticker_remove_bg = on;
+    }
+
+    pub fn set_sticker_border(&mut self, px: f32) {
+        let clamped = px.clamp(0.0, 50.0);
+        self.sticker_border_width = clamped;
+        self.sync_selected_sticker_outline(true);
+    }
+
+    pub fn set_sticker_border_tone(&mut self, tone: i32) {
+        self.sticker_border_tone = tone.clamp(0, 3);
+        self.sync_selected_sticker_outline(false);
+    }
+
+    fn make_sticker_outline_filter(&self) -> AppliedFilter {
+        let mut entry = AppliedFilter::new("chillstudio.sticker-outline");
+        entry
+            .params
+            .insert("width".to_owned(), f64::from(self.sticker_border_width));
+        entry.params.insert("shadow".to_owned(), 35.0);
+        entry
+            .params
+            .insert("tone".to_owned(), f64::from(self.sticker_border_tone));
+        entry
+    }
+
+    fn sync_selected_sticker_outline(&mut self, create_if_missing: bool) {
+        let Some(clip_id) = self.sole_selection() else {
+            return;
+        };
+        let Some(clip) = self.clip(&clip_id).cloned() else {
+            return;
+        };
+        if !(clip.kind.is_visual()
+            || matches!(clip.kind, model::ClipKind::Text | model::ClipKind::Shape))
+        {
+            return;
+        }
+        let mut effects = clip.video_effects.clone();
+        if let Some(existing) = effects
+            .iter_mut()
+            .find(|e| e.id == "chillstudio.sticker-outline")
+        {
+            existing
+                .params
+                .insert("width".to_owned(), f64::from(self.sticker_border_width));
+            existing
+                .params
+                .insert("tone".to_owned(), f64::from(self.sticker_border_tone));
+            existing.enabled = self.sticker_border_width > 0.0;
+        } else if create_if_missing && self.sticker_border_width > 0.0 {
+            effects.push(self.make_sticker_outline_filter());
+        } else {
+            return;
+        }
+        self.apply(Command::UpdateClip {
+            clip_id,
+            patch: ClipPatch {
+                video_effects: Some(effects),
+                ..ClipPatch::default()
+            },
+        });
+    }
+
+    pub fn import_custom_sticker() {
+        let title = t("mediaPane.importStickerImage");
+        let family = t("mediaPane.images");
+        crate::host::after_dialog(
+            move || {
+                crate::platform::pick_files(
+                    &title,
+                    Some((family.as_str(), &["png", "jpg", "jpeg", "webp", "bmp", "gif"])),
+                )
+            },
+            |studio, _, _, paths| studio.import_custom_stickers(paths),
+        );
+    }
+
+    pub fn import_custom_stickers(&mut self, paths: Vec<std::path::PathBuf>) {
+        if paths.is_empty() || self.sticker_busy {
+            return;
+        }
+        let dirs = self.host.dirs.clone();
+        let remove_bg = self.sticker_remove_bg;
+        self.sticker_busy = true;
+        spawn(
+            move || {
+                let mut created = Vec::new();
+                for path in paths {
+                    match chillstudio_host::stickers::create_custom_sticker(&dirs, &path, remove_bg)
+                    {
+                        Ok(info) => {
+                            let probed = chillstudio_host::media::probe(&info.path).ok();
+                            created.push((info, probed));
+                        }
+                        Err(err) => return Err(err),
+                    }
+                }
+                Ok(created)
+            },
+            |studio, _, _, result| {
+                studio.sticker_busy = false;
+                match result {
+                    Ok(items) => {
+                        studio.custom_stickers =
+                            chillstudio_host::stickers::list_custom_stickers(&studio.host.dirs);
+                        if let Some((last_info, last_probe)) = items.last() {
+                            studio.place_custom_sticker_info(last_info, last_probe.as_ref());
+                        }
+                    }
+                    Err(err) => studio.notify(&err, true),
+                }
+            },
+        );
+    }
+
+    pub fn delete_custom_sticker(&mut self, id: &str) {
+        if let Err(err) = chillstudio_host::stickers::delete_custom_sticker(&self.host.dirs, id) {
+            self.notify(&err, true);
+            return;
+        }
+        self.custom_sticker_art.borrow_mut().remove(id);
+        self.custom_stickers = chillstudio_host::stickers::list_custom_stickers(&self.host.dirs);
+    }
+
+    pub fn place_custom_sticker(&mut self, id: &str) {
+        let Some(info) = self.custom_stickers.iter().find(|s| s.id == id).cloned() else {
+            return;
+        };
+        let probed = chillstudio_host::media::probe(&info.path).ok();
+        self.place_custom_sticker_info(&info, probed.as_ref());
+    }
+
+    fn place_custom_sticker_info(
+        &mut self,
+        info: &chillstudio_host::stickers::CustomStickerInfo,
+        probed: Option<&chillstudio_host::media::MediaSummary>,
+    ) {
+        if self.session.is_none() {
+            return;
+        }
+        let item = match probed {
+            Some(summary) => summary.to_new_media(),
+            None => chillstudio_project::NewMedia {
+                path: info.path.clone(),
+                name: info.name.clone(),
+                duration: None,
+                kind: model::MediaKind::Image,
+                width: Some(info.width),
+                height: Some(info.height),
+                frame_rate: None,
+                frame_rate_fraction: None,
+                video_codec: None,
+                audio_codec: None,
+                has_audio: false,
+                audio_tracks: Vec::new(),
+                origin: Some(model::MediaOrigin::Processed),
+                color_space: model::ColorSpace::Sdr,
+            },
+        };
+        let path = item.path.clone();
+        let Some(media_id) = self.apply(Command::AddMedia { item }).or_else(|| {
+            self.project()
+                .media
+                .iter()
+                .find(|m| m.path == path)
+                .map(|m| m.id.clone())
+        }) else {
+            return;
+        };
+
+        let start = f64::from(self.playhead.max(0.0));
+        let end = start + f64::from(LAYER_DURATION);
+        // Find a free lane ABOVE the highest occupied lane across [start, end),
+        // minting a top lane if needed so stickers always sit over the video.
+        let highest_busy = self
+            .timeline()
+            .tracks
+            .iter()
+            .enumerate()
+            .rev()
+            .find(|(_, tr)| {
+                self.timeline()
+                    .clips
+                    .iter()
+                    .any(|c| c.track_id == tr.id && c.start < end && c.start + c.duration > start)
+            })
+            .map(|(idx, _)| idx);
+        let free_above = match highest_busy {
+            None => self.timeline().tracks.first().map(|t| t.id.clone()),
+            Some(high_idx) => self
+                .timeline()
+                .tracks
+                .iter()
+                .skip(high_idx + 1)
+                .find(|tr| !self.locked(&tr.id))
+                .map(|tr| tr.id.clone()),
+        };
+        let track_id = match free_above {
+            Some(id) => id,
+            None => match self.apply(Command::AddTrack { bottom: false }) {
+                Some(id) => id,
+                None => return,
+            },
+        };
+
+        let Some(clip_id) = self.apply(Command::AddClip {
+            media_id,
+            track_id,
+            start,
+            ripple: false,
+        }) else {
+            return;
+        };
+
+        let mut follow = vec![Command::SetClipTransform {
+            clip_id: clip_id.clone(),
+            scale: Some(0.42),
+            offset_x: None,
+            offset_y: None,
+            rotation: None,
+            stretch_x: None,
+            stretch_y: None,
+        }];
+        if self.sticker_border_width > 0.0 {
+            follow.push(Command::UpdateClip {
+                clip_id: clip_id.clone(),
+                patch: ClipPatch {
+                    name: Some(info.name.clone()),
+                    video_effects: Some(vec![self.make_sticker_outline_filter()]),
+                    ..ClipPatch::default()
+                },
+            });
+        }
+        self.apply(Command::Batch { commands: follow });
+        self.selection = vec![clip_id];
+    }
+
     // ── notices ──
 
     /// Raises the bottom-right notice. Every caller is some other handler
@@ -7920,6 +8198,32 @@ impl Studio {
         }
         editor.set_inspector_jump_token(self.inspector_jump.0);
         editor.set_library_audition(self.audition_of().unwrap_or("").into());
+        editor.set_sticker_remove_bg(self.sticker_remove_bg);
+        editor.set_sticker_border_width(self.sticker_border_width);
+        editor.set_sticker_border_tone(self.sticker_border_tone);
+        editor.set_sticker_busy(self.sticker_busy);
+        {
+            let mut cache = self.custom_sticker_art.borrow_mut();
+            let rows: Vec<CustomStickerData> = self
+                .custom_stickers
+                .iter()
+                .map(|info| {
+                    let art = cache
+                        .entry(info.id.clone())
+                        .or_insert_with(|| {
+                            slint::Image::load_from_path(std::path::Path::new(&info.path))
+                                .unwrap_or_default()
+                        })
+                        .clone();
+                    CustomStickerData {
+                        id: info.id.as_str().into(),
+                        name: info.name.as_str().into(),
+                        art,
+                    }
+                })
+                .collect();
+            sync(&models.custom_stickers, rows);
+        }
         editor.set_inspector_jump_tab(self.inspector_jump.1.into());
         editor.set_inspector_jump_section(self.inspector_jump.2.into());
         let active = project

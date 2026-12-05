@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.warm-amber-flash"
+name = "Golden Flash"
+kind = "transition"
+category = "Light"
+order = 41
+description = "Warm Kodak amber exposure flare blooming over the cut."
+
+[[param]]
+key = "glow"
+label = "Warm Glow"
+min = 20
+max = 150
+default = 90
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fadewhite"

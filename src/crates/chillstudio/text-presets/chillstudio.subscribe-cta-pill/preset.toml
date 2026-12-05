@@ -1,0 +1,18 @@
+id = "chillstudio.subscribe-cta-pill"
+name = "Subscribe CTA"
+language = "Latin"
+order = 59
+offsetY = 0.34
+sample = "SUB"
+
+[style]
+content = "▶ ĐĂNG KÝ KÊNH & BẬT CHUÔNG"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.052
+color = "#ffffff"
+background = "#ef4444f5"
+backgroundRadius = 0.028
+backgroundPaddingX = 0.032
+backgroundPaddingY = 0.014
+shadow = true

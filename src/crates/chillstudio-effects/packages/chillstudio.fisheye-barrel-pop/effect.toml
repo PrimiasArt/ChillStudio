@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.fisheye-barrel-pop"
+name = "Fisheye Lens Pop"
+kind = "transition"
+category = "Distortion"
+order = 59
+description = "Wide-angle fisheye barrel bulge that pops into the next shot."
+
+[[param]]
+key = "bulge"
+label = "Lens Bulge"
+min = 20
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleopen"

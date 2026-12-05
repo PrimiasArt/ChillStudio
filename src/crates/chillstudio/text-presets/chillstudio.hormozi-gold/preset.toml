@@ -1,0 +1,18 @@
+id = "chillstudio.hormozi-gold"
+name = "Hormozi Gold"
+language = "Latin"
+order = 5
+offsetY = 0.26
+sample = "BÍ MẬT"
+
+[style]
+content = "BÍ MẬT TĂNG TRƯỞNG"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+italic = true
+fontSize = 0.082
+color = "#ffd60a"
+strokeColor = "#000000"
+strokeWidth = 0.018
+shadow = true
+tracking = 0.004

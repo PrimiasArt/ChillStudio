@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.zoom-out-cut"
+name = "Zoom Out Cut"
+kind = "transition"
+category = "Zoom"
+order = 30
+description = "Punchy elastic zoom-out reveal into the next clip."
+
+[[param]]
+key = "amount"
+label = "Zoom"
+min = 20
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "zoomin"

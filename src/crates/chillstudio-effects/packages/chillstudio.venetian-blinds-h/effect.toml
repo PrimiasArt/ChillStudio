@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.venetian-blinds-h"
+name = "Venetian Blinds H"
+kind = "transition"
+category = "Wipe"
+order = 63
+description = "Horizontal louver slats sweep open in unison."
+
+[[param]]
+key = "slats"
+label = "Slat Count"
+min = 4
+max = 24
+default = 10
+step = 1
+unit = ""
+
+[transition]
+entry = "effect.wgsl"
+xfade = "vuslice"

@@ -1,0 +1,17 @@
+id = "chillstudio.limited-drop-black"
+name = "Limited Drop"
+language = "Latin"
+order = 54
+sample = "DROP"
+
+[style]
+content = "LIMITED EDITION"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.074
+color = "#ffffff"
+background = "#09090bf2"
+backgroundRadius = 0.008
+backgroundPaddingX = 0.034
+backgroundPaddingY = 0.016
+tracking = 0.016

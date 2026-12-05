@@ -1,0 +1,52 @@
+format = 2
+
+[effect]
+id = "chillstudio.sticker-outline"
+name = "Sticker Border"
+kind = "effect"
+category = "Cutout"
+shelves = ["Featured"]
+order = 1
+version = 1
+intensity = "width"
+aliases = ["sticker-outline", "die-cut", "sticker-border"]
+description = "Wraps transparent cutouts and custom image stickers in a smooth, adjustable die-cut white or coloured border with a soft drop shadow."
+
+[[param]]
+key = "width"
+label = "Border Size"
+min = 0
+max = 50
+default = 14
+step = 1
+unit = "px"
+
+[[param]]
+key = "shadow"
+label = "Drop Shadow"
+min = 0
+max = 100
+default = 35
+step = 1
+unit = "%"
+
+[[param]]
+key = "tone"
+label = "Border Colour"
+type = "enum"
+min = 0
+max = 3
+default = 0
+values = [0, 1, 2, 3]
+labels = ["White", "Cream", "Pop Yellow", "Ink Black"]
+
+[wgsl]
+entry = "effect.wgsl"
+
+[[wgsl.pass]]
+target = "dilate_x"
+shrink = ["1", "1"]
+
+[[wgsl.pass]]
+target = "dilate_y"
+shrink = ["1", "1"]

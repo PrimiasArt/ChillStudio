@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.stretch-squeeze-h"
+name = "Anamorphic Stretch"
+kind = "transition"
+category = "Distortion"
+order = 61
+description = "Horizontal cinema stretch-and-snap morph between shots."
+
+[[param]]
+key = "stretch"
+label = "Stretch"
+min = 20
+max = 100
+default = 70
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "squeezeh"

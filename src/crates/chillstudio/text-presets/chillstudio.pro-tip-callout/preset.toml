@@ -1,0 +1,17 @@
+id = "chillstudio.pro-tip-callout"
+name = "Pro Tip"
+language = "Latin"
+order = 57
+offsetY = 0.3
+sample = "TIP"
+
+[style]
+content = "💡 MẸO NHỎ: Giữ ánh sáng tự nhiên 45°"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.05
+color = "#18181b"
+background = "#fde047f5"
+backgroundRadius = 0.018
+backgroundPaddingX = 0.028
+backgroundPaddingY = 0.012

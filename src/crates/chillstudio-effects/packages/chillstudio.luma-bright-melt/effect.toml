@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.luma-bright-melt"
+name = "Luma Highlight Melt"
+kind = "transition"
+category = "Dissolve"
+order = 44
+description = "Bright highlights melt into the incoming clip ahead of shadows."
+
+[[param]]
+key = "softness"
+label = "Feather"
+min = 5
+max = 50
+default = 20
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "dissolve"

@@ -1,0 +1,17 @@
+id = "chillstudio.classic-cinema-sub"
+name = "Cinema Subtitle"
+language = "Latin"
+order = 41
+offsetY = 0.36
+sample = "Sub"
+
+[style]
+content = "“Mọi hành trình đều bắt đầu từ một bước chân.”"
+fontFamily = "Hanken Grotesk"
+fontWeight = 600
+italic = true
+fontSize = 0.05
+color = "#fde047"
+strokeColor = "#000000"
+strokeWidth = 0.01
+shadow = true

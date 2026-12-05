@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.night-vision"
+name = "Tactical Night Vision"
+kind = "effect"
+category = "Stylize"
+order = 71
+intensity = "gain"
+description = "Emerald phosphor night-vision goggle amplification and scope vignette."
+
+[[param]]
+key = "gain"
+label = "NVG Gain"
+min = 20
+max = 150
+default = 90
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

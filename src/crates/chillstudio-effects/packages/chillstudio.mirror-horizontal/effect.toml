@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.mirror-horizontal"
+name = "Mirror Left-Right"
+kind = "effect"
+category = "Split"
+order = 35
+intensity = "axis"
+description = "Symmetrical horizontal mirror reflection across the centre axis."
+
+[[param]]
+key = "axis"
+label = "Centre Axis"
+min = 20
+max = 80
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

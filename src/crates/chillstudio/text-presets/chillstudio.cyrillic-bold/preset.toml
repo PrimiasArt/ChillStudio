@@ -1,0 +1,15 @@
+id = "chillstudio.cyrillic-bold"
+name = "Cyrillic Poster"
+language = "Cyrillic"
+order = 67
+sample = "Аа"
+
+[style]
+content = "НОВЫЙ ЭПИЗОД"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.084
+color = "#ffffff"
+strokeColor = "#ef4444"
+strokeWidth = 0.014
+shadow = true

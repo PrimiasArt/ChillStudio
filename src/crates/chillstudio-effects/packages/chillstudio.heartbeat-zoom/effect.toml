@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.heartbeat-zoom"
+name = "Heartbeat Pulse"
+kind = "effect"
+category = "Camera"
+order = 23
+intensity = "pulse"
+description = "Double-thump cinematic tension heartbeat pulse."
+
+[[param]]
+key = "pulse"
+label = "Pulse"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

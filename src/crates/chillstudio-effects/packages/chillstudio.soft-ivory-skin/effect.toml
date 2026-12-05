@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.soft-ivory-skin"
+name = "Ivory Silk"
+kind = "filter"
+category = "Portrait"
+order = 94
+intensity = "amount"
+description = "Delicate bridal ivory highlights and whisper-soft contrast."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

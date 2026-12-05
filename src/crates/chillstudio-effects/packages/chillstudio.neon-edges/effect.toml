@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.neon-edges"
+name = "Cyber Neon Edges"
+kind = "effect"
+category = "Stylize"
+order = 69
+intensity = "glow"
+description = "Glowing neon edge contours over a darkened cyber canvas."
+
+[[param]]
+key = "glow"
+label = "Edge Glow"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

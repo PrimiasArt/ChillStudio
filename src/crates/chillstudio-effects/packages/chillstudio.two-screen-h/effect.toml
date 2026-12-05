@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.two-screen-h"
+name = "Split 2 Horizontal"
+kind = "effect"
+category = "Split"
+order = 31
+intensity = "gap"
+description = "Clones the shot into stacked top and bottom panels."
+
+[[param]]
+key = "gap"
+label = "Divider"
+min = 0
+max = 20
+default = 2
+step = 1
+unit = "px"
+
+[wgsl]
+entry = "effect.wgsl"

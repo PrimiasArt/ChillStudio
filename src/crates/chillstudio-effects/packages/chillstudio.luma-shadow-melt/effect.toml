@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.luma-shadow-melt"
+name = "Shadow Ink Melt"
+kind = "transition"
+category = "Dissolve"
+order = 45
+description = "Dark shadows bleed across the frame first like ink on paper."
+
+[[param]]
+key = "softness"
+label = "Feather"
+min = 5
+max = 50
+default = 20
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "dissolve"

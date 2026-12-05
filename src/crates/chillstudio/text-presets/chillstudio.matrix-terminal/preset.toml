@@ -1,0 +1,19 @@
+id = "chillstudio.matrix-terminal"
+name = "Matrix Terminal"
+language = "Latin"
+order = 23
+offsetY = 0.3
+sample = ">_"
+
+[style]
+content = "> SYSTEM_ONLINE // READY"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.052
+color = "#4ade80"
+background = "#052e16e6"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.026
+backgroundPaddingY = 0.012
+tracking = 0.008
+shadow = false

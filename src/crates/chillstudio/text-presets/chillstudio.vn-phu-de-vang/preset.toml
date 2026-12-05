@@ -1,0 +1,16 @@
+id = "chillstudio.vn-phu-de-vang"
+name = "Phụ Đề Vàng Việt"
+language = "Vietnamese"
+order = 61
+offsetY = 0.3
+sample = "Việt"
+
+[style]
+content = "Phụ đề tiếng Việt sắc nét"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.068
+color = "#ffd60a"
+strokeColor = "#09090b"
+strokeWidth = 0.015
+shadow = true

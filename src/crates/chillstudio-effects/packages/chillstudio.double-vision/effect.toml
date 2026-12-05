@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.double-vision"
+name = "Ghost Double"
+kind = "effect"
+category = "Split"
+order = 38
+intensity = "spread"
+description = "Dreamy translucent offset double-exposure ghost."
+
+[[param]]
+key = "spread"
+label = "Ghost Spread"
+min = 0
+max = 100
+default = 40
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

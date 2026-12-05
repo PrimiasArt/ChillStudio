@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.pendulum-swing"
+name = "Pendulum Swing"
+kind = "transition"
+category = "Spin"
+order = 39
+description = "Swings the outgoing frame away around an overhead pivot."
+
+[[param]]
+key = "arc"
+label = "Swing Arc"
+min = 15
+max = 90
+default = 55
+step = 1
+unit = "deg"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "radial"

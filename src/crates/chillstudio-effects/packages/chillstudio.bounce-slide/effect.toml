@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.bounce-slide"
+name = "Elastic Slide"
+kind = "transition"
+category = "Slide"
+order = 35
+description = "Springy overshoot slide that snaps energetically into place."
+
+[[param]]
+key = "bounce"
+label = "Bounce"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "slideleft"

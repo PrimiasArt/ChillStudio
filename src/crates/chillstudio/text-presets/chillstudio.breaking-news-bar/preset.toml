@@ -1,0 +1,19 @@
+id = "chillstudio.breaking-news-bar"
+name = "Breaking News"
+language = "Latin"
+order = 12
+offsetY = 0.34
+sample = "LIVE"
+
+[style]
+content = "TIN NÓNG • CẬP NHẬT TRỰC TIẾP"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.052
+color = "#ffffff"
+background = "#dc2626f0"
+backgroundRadius = 0.008
+backgroundPaddingX = 0.036
+backgroundPaddingY = 0.014
+tracking = 0.008
+shadow = true

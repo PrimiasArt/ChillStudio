@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.editorial-cool-skin"
+name = "Magazine Cool"
+kind = "filter"
+category = "Portrait"
+order = 97
+intensity = "amount"
+description = "Cool slate studio backdrop while keeping faces natural and warm."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

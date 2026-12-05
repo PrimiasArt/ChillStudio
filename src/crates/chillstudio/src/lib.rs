@@ -333,6 +333,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: bool) -> Result<(), slint::
         editor.set_text_presets(ModelRc::from(models.text_presets.clone()));
         editor.set_style_presets(ModelRc::from(models.style_presets.clone()));
         editor.set_language_presets(ModelRc::from(models.language_presets.clone()));
+        editor.set_custom_stickers(ModelRc::from(models.custom_stickers.clone()));
         editor.set_font_families(ModelRc::from(models.font_families.clone()));
         app.global::<FontSearch>()
             .set_matches(ModelRc::from(models.font_matches.clone()));
@@ -764,6 +765,22 @@ fn start(project: Option<std::path::PathBuf>, smoke: bool) -> Result<(), slint::
             state.place_at_playhead(&format!("shape:{shape}:{label}"));
         }
     ));
+    editor.on_library_import_sticker(Studio::import_custom_sticker);
+    editor.on_library_place_custom_sticker(on_window!(|state, id: SharedString| {
+        state.place_custom_sticker(id.as_str());
+    }));
+    editor.on_library_delete_custom_sticker(on_window!(|state, id: SharedString| {
+        state.delete_custom_sticker(id.as_str());
+    }));
+    editor.on_library_set_sticker_remove_bg(on_window!(|state, on: bool| {
+        state.set_sticker_remove_bg(on);
+    }));
+    editor.on_library_set_sticker_border(on_window!(|state, px: f32| {
+        state.set_sticker_border(px);
+    }));
+    editor.on_library_set_sticker_border_tone(on_window!(|state, tone: i32| {
+        state.set_sticker_border_tone(tone);
+    }));
     // A filter is a layer over a span of the timeline; an effect goes on
     // the selected clip's chain, and audio on the sound's.
     editor.on_library_apply_filter(on_window!(
@@ -785,6 +802,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: bool) -> Result<(), slint::
     }));
     editor.on_library_save_template(on_window!(|state| {
         state.save_template();
+    }));
+    editor.on_library_apply_starter_template(on_window!(|state, id: SharedString| {
+        state.apply_starter_template(id.as_str());
     }));
     // Nothing borrowed: the dialog is asked on a turn of its own, and the
     // files it answers with are imported there; see `host::after_dialog`.

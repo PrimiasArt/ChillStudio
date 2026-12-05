@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.checkerboard-wipe"
+name = "Checkerboard Reveal"
+kind = "transition"
+category = "Mask"
+order = 65
+description = "Staggered checkerboard squares flip open to reveal the incoming clip."
+
+[[param]]
+key = "grid"
+label = "Grid Size"
+min = 4
+max = 20
+default = 8
+step = 2
+unit = ""
+
+[transition]
+entry = "effect.wgsl"
+xfade = "pixelize"

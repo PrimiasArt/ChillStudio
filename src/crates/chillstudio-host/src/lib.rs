@@ -41,6 +41,7 @@ pub mod record;
 pub mod reframe;
 pub mod reverse;
 pub mod session;
+pub mod stickers;
 pub mod templates;
 pub mod titles;
 pub mod updates;

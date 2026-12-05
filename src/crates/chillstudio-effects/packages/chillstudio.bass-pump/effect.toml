@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.bass-pump"
+name = "Bass Zoom Pump"
+kind = "effect"
+category = "Camera"
+order = 22
+intensity = "pump"
+description = "Rhythmic club beat zoom pump around the centre of the frame."
+
+[[param]]
+key = "pump"
+label = "Pump Depth"
+min = 0
+max = 100
+default = 55
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

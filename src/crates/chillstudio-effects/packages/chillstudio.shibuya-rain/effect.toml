@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.shibuya-rain"
+name = "Shibuya Neon"
+kind = "filter"
+category = "Vibe"
+order = 85
+intensity = "amount"
+description = "Rainy Tokyo evening reflections in electric blue and soft magenta."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

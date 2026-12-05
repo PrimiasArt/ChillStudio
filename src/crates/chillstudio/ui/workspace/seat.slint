@@ -139,6 +139,17 @@ export component Seat inherits Rectangle {
             transition-groups: Editor.transition-groups;
             add-text(preset) => { Editor.library-add-text(preset); }
             add-shape(shape, label) => { Editor.library-add-shape(shape, label); }
+            custom-stickers: Editor.custom-stickers;
+            sticker-remove-bg: Editor.sticker-remove-bg;
+            sticker-border-width: Editor.sticker-border-width;
+            sticker-border-tone: Editor.sticker-border-tone;
+            sticker-busy: Editor.sticker-busy;
+            import-sticker => { Editor.library-import-sticker(); }
+            place-custom-sticker(id) => { Editor.library-place-custom-sticker(id); }
+            delete-custom-sticker(id) => { Editor.library-delete-custom-sticker(id); }
+            set-sticker-remove-bg(on) => { Editor.library-set-sticker-remove-bg(on); }
+            set-sticker-border(px) => { Editor.library-set-sticker-border(px); }
+            set-sticker-border-tone(tone) => { Editor.library-set-sticker-border-tone(tone); }
             apply-effect(id) => { Editor.library-apply-effect(id); }
             apply-transition(id) => { Editor.library-apply-transition(id); }
             apply-filter(id, label) => { Editor.library-apply-filter(id, label); }
@@ -146,6 +157,7 @@ export component Seat inherits Rectangle {
             audition-filter(id) => { Editor.library-audition-filter(id); }
             apply-audio(id) => { Editor.library-apply-audio(id); }
             save-template => { Editor.library-save-template(); }
+            apply-starter-template(id) => { Editor.library-apply-starter-template(id); }
             import-lut => { Editor.library-import-lut(); }
             reload-packages => { Editor.library-reload-packages(); }
         }

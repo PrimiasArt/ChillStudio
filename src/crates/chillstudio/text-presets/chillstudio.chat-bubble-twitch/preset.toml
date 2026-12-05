@@ -1,0 +1,17 @@
+id = "chillstudio.chat-bubble-twitch"
+name = "Stream Chat"
+language = "Latin"
+order = 30
+offsetY = 0.3
+sample = "GG!"
+
+[style]
+content = "Chat: Pha này đỉnh thật sự!!"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.05
+color = "#ffffff"
+background = "#581c87e6"
+backgroundRadius = 0.024
+backgroundPaddingX = 0.028
+backgroundPaddingY = 0.012

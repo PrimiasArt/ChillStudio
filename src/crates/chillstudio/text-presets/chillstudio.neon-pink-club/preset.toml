@@ -1,0 +1,16 @@
+id = "chillstudio.neon-pink-club"
+name = "Neon Tokyo Pink"
+language = "Latin"
+order = 17
+sample = "NEON"
+
+[style]
+content = "ĐÊM SÀI GÒN"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.1
+color = "#ff7bf0"
+strokeColor = "#be185d"
+strokeWidth = 0.014
+shadow = true
+tracking = 0.012

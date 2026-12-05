@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.saigon-retro"
+name = "Saigon 1990s"
+kind = "filter"
+category = "Vibe"
+order = 89
+intensity = "amount"
+description = "90s Wong Kar-Wai emerald shadows and warm tungsten neon romance."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

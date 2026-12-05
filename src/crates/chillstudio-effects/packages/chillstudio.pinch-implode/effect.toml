@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.pinch-implode"
+name = "Gravity Pinch"
+kind = "transition"
+category = "Distortion"
+order = 60
+description = "Pinches the outgoing frame into a singularity then expands the next."
+
+[[param]]
+key = "pull"
+label = "Gravity"
+min = 20
+max = 100
+default = 70
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleclose"

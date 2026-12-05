@@ -1,0 +1,17 @@
+id = "chillstudio.tutorial-step-badge"
+name = "Step Badge"
+language = "Latin"
+order = 56
+offsetY = -0.34
+sample = "#01"
+
+[style]
+content = "BƯỚC 1 • CHUẨN BỊ GÓC QUAY"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.05
+color = "#ffffff"
+background = "#2563ebf2"
+backgroundRadius = 0.02
+backgroundPaddingX = 0.028
+backgroundPaddingY = 0.012

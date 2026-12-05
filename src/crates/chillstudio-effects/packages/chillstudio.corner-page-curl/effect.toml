@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.corner-page-curl"
+name = "Diagonal Page Sweep"
+kind = "transition"
+category = "Wipe"
+order = 69
+description = "Corner-to-corner angled page peel with realistic crease shading."
+
+[[param]]
+key = "shade"
+label = "Curl Shadow"
+min = 0
+max = 100
+default = 55
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "wipetl"

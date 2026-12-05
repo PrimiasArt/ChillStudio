@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.kaleidoscope"
+name = "Kaleidoscope"
+kind = "effect"
+category = "Split"
+order = 37
+intensity = "segments"
+description = "Multi-faceted symmetrical mandala kaleidoscope."
+
+[[param]]
+key = "segments"
+label = "Facets"
+min = 4
+max = 12
+default = 6
+step = 2
+unit = ""
+
+[wgsl]
+entry = "effect.wgsl"

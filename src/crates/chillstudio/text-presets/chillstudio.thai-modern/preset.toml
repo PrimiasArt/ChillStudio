@@ -1,0 +1,16 @@
+id = "chillstudio.thai-modern"
+name = "Thai Pop"
+language = "Thai"
+order = 66
+offsetY = 0.3
+sample = "ไทย"
+
+[style]
+content = "ความทรงจำดีๆ วันนี้"
+fontFamily = "Leelawadee UI"
+fontWeight = 700
+fontSize = 0.068
+color = "#38bdf8"
+strokeColor = "#0f172a"
+strokeWidth = 0.012
+shadow = true

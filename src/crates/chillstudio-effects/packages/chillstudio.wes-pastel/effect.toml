@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.wes-pastel"
+name = "Grand Budapest"
+kind = "filter"
+category = "Cinematic"
+order = 64
+intensity = "amount"
+description = "Storybook pastel rose-cream highlights and mint-teal shadows."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

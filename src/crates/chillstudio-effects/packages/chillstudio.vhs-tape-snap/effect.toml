@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.vhs-tape-snap"
+name = "VHS Tape Snap"
+kind = "transition"
+category = "Glitch"
+order = 49
+description = "Analog VHS tracking tear and RGB chroma bleed across the cut."
+
+[[param]]
+key = "tear"
+label = "Tracking Tear"
+min = 10
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "hlslice"

@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.two-screen-v"
+name = "Split 2 Vertical"
+kind = "effect"
+category = "Split"
+order = 30
+intensity = "gap"
+description = "Clones the shot into two side-by-side vertical panels."
+
+[[param]]
+key = "gap"
+label = "Divider"
+min = 0
+max = 20
+default = 2
+step = 1
+unit = "px"
+
+[wgsl]
+entry = "effect.wgsl"

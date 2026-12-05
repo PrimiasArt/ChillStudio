@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.dune-amber"
+name = "Dune Desert"
+kind = "filter"
+category = "Cinematic"
+order = 60
+intensity = "amount"
+description = "Sun-baked Arrakis ochre highlights, dusty shadows, and soft cinema roll-off."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

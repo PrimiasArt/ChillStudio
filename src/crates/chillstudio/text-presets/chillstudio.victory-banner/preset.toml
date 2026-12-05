@@ -1,0 +1,16 @@
+id = "chillstudio.victory-banner"
+name = "Victory Gold"
+language = "Latin"
+order = 27
+sample = "WIN"
+
+[style]
+content = "CHIẾN THẮNG ÁP ĐẢO"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.095
+color = "#fef08a"
+strokeColor = "#92400e"
+strokeWidth = 0.018
+shadow = true
+tracking = 0.01

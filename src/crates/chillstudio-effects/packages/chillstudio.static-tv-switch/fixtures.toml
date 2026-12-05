@@ -1,0 +1,25 @@
+[[probe]]
+name = "default"
+input = [0.8, 0.5, 0.3, 1]
+to = [0.05, 0.15, 0.4, 1]
+progress = 0.5
+tolerance = 0.02
+expect = [0.60693, 0.50684, 0.53174, 1.0]
+
+[[probe]]
+name = "minimum"
+at = "min"
+input = [0.8, 0.5, 0.3, 1]
+to = [0.05, 0.15, 0.4, 1]
+progress = 0.5
+tolerance = 0.02
+expect = [0.47681, 0.37695, 0.40186, 1.0]
+
+[[probe]]
+name = "maximum"
+at = "max"
+input = [0.8, 0.5, 0.3, 1]
+to = [0.05, 0.15, 0.4, 1]
+progress = 0.5
+tolerance = 0.02
+expect = [0.68457, 0.58496, 0.60986, 1.0]

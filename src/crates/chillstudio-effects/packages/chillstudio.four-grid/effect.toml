@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.four-grid"
+name = "Quad 2x2 Grid"
+kind = "effect"
+category = "Split"
+order = 33
+intensity = "zoom"
+description = "Repeats the clip in a clean 2x2 music-video wall."
+
+[[param]]
+key = "zoom"
+label = "Tile Zoom"
+min = 80
+max = 150
+default = 100
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

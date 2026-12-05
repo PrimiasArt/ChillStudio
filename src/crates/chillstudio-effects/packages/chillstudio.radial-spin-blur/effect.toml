@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.radial-spin-blur"
+name = "Spin Blur"
+kind = "effect"
+category = "Blur"
+order = 61
+intensity = "angle"
+description = "Rotational vortex motion blur spinning around the centre."
+
+[[param]]
+key = "angle"
+label = "Spin Blur"
+min = 0
+max = 45
+default = 14
+step = 1
+unit = "deg"
+
+[wgsl]
+entry = "effect.wgsl"

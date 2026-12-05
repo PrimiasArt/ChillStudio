@@ -28,6 +28,7 @@ pub mod model;
 pub mod placement;
 pub mod smart;
 pub mod speed;
+pub mod starter_templates;
 
 pub use commands::{Command, CommandError, Outcome, consolidation_clips, why_not_merge};
 pub use doc::{DOCUMENT_VERSION, DocumentSettings, document_version, from_document, to_document};

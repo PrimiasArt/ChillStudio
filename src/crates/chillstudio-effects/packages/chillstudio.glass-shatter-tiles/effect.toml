@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.glass-shatter-tiles"
+name = "Refracting Tiles"
+kind = "transition"
+category = "Distortion"
+order = 62
+description = "Faceted glass prism tiles refract and flip into the next shot."
+
+[[param]]
+key = "tiles"
+label = "Tile Count"
+min = 4
+max = 24
+default = 10
+step = 1
+unit = ""
+
+[transition]
+entry = "effect.wgsl"
+xfade = "pixelize"

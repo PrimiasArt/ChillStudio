@@ -1,0 +1,17 @@
+id = "chillstudio.noir-monochrome"
+name = "Film Noir"
+language = "Latin"
+order = 45
+sample = "NOIR"
+
+[style]
+content = "BÓNG ĐÊM THÀNH PHỐ"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+italic = true
+fontSize = 0.086
+color = "#e4e4e7"
+strokeColor = "#09090b"
+strokeWidth = 0.014
+tracking = 0.01
+shadow = true

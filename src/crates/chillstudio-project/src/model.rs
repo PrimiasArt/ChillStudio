@@ -856,52 +856,291 @@ pub enum TextAlign {
 /// Which figure a shape clip draws. The names are written into project
 /// files, so they are stable for ever.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case")]
 pub enum ShapeKind {
+    // ── Shapes & Frames (12) ──
     /// Four equal sides; the default, and what the reader falls back to.
     #[default]
     Square,
+    /// Rounded-corner square card.
+    RoundedSquare,
     /// A disc.
     Circle,
+    /// Hollow circular ring.
+    Ring,
+    /// Stadium pill capsule.
+    Pill,
     /// Equilateral, point up.
     Triangle,
+    /// Rhombus diamond.
+    Diamond,
+    /// Regular 5-sided polygon.
+    Pentagon,
+    /// Regular 6-sided polygon.
+    Hexagon,
+    /// Regular 8-sided stop polygon.
+    Octagon,
     /// A slanted rectangle, leaning right.
     Parallelogram,
     /// A rectangle narrower at the top.
     Trapezoid,
+
+    // ── Stars, Sparkles & Badges (10) ──
+    /// Four-point AI/aesthetic sparkle star.
+    StarFour,
+    /// Classic five-point gold star.
+    StarFive,
+    /// Six-point starburst.
+    StarSix,
+    /// Eight-point starburst.
+    StarEight,
+    /// Twelve-point promo explosion seal.
+    BurstTwelve,
+    /// Ten-lobe scalloped sticker seal.
+    ScallopBadge,
+    /// Crest / rank shield badge.
+    ShieldBadge,
+    /// Swallowtail ribbon banner.
+    RibbonBanner,
+    /// Cinema ticket stub with side notches.
+    TicketStub,
+    /// Three-peak royal crown.
+    Crown,
+
+    // ── Arrows & Pointers (10) ──
     /// A horizontal rule, `stroke_width` thick.
     Line,
     /// A horizontal rule with a head on its right end.
     Arrow,
+    /// A horizontal rule with a head on its left end.
+    ArrowLeft,
+    /// A vertical rule with a head at the top.
+    ArrowUp,
+    /// A vertical rule with a head at the bottom.
+    ArrowDown,
+    /// Bidirectional horizontal arrow.
+    DoubleArrow,
+    /// Bold filled thumbnail pointer arrow.
+    BlockArrow,
+    /// Bold double right chevron `>>`.
+    ChevronRight,
+    /// Sweeping curved pointer arrow.
+    CurvedArrow,
+    /// Classic pointer cursor arrow.
+    CursorHand,
+
+    // ── Speech & Callouts (8) ──
+    /// Rounded rectangle dialogue bubble with bottom-left tail.
+    SpeechBubble,
+    /// Comic oval speech balloon with tail.
+    SpeechOval,
+    /// Fluffy thought cloud with trailing bubbles.
+    ThoughtCloud,
+    /// Jagged comic shout burst balloon.
+    ShoutBurst,
+    /// Bold double quotation marks.
+    QuoteMark,
+    /// Comic exclamation alert mark `!`.
+    ExclamationPop,
+    /// Comic question hook mark `?`.
+    QuestionPop,
+    /// Price/topic hang-tag with punch hole.
+    TagLabel,
+
+    // ── Reactions & Vibes (8) ──
+    /// Plump love heart.
+    Heart,
+    /// Heart split by a zigzag crack.
+    HeartBroken,
+    /// Trending fire flame.
+    Flame,
+    /// High-voltage lightning bolt.
+    Lightning,
+    /// Water / sweat / tear droplet.
+    Droplet,
+    /// Soft puffy cloud.
+    Cloud,
+    /// Crescent moon.
+    CrescentMoon,
+    /// Happy smiley emoji face.
+    Smiley,
+
+    // ── Social, HUD & Video (8) ──
+    /// Video play button with cutout triangle.
+    PlayBadge,
+    /// Verified circle with checkmark cutout.
+    CheckBadge,
+    /// Bold wrong / cross `X` mark.
+    CrossMark,
+    /// Bold plus `+` mark.
+    PlusMark,
+    /// Map drop pin with centre hole.
+    LocationPin,
+    /// Beamed eighth music notes.
+    MusicNote,
+    /// Camera viewfinder 4-corner brackets.
+    CornerFrame,
+    /// Recording target ring + dot.
+    RecBadge,
 }
 
 impl ShapeKind {
+    /// Every built-in vector sticker figure in shelf order.
+    pub const ALL: [ShapeKind; 56] = [
+        ShapeKind::Square,
+        ShapeKind::RoundedSquare,
+        ShapeKind::Circle,
+        ShapeKind::Ring,
+        ShapeKind::Pill,
+        ShapeKind::Triangle,
+        ShapeKind::Diamond,
+        ShapeKind::Pentagon,
+        ShapeKind::Hexagon,
+        ShapeKind::Octagon,
+        ShapeKind::Parallelogram,
+        ShapeKind::Trapezoid,
+        ShapeKind::StarFour,
+        ShapeKind::StarFive,
+        ShapeKind::StarSix,
+        ShapeKind::StarEight,
+        ShapeKind::BurstTwelve,
+        ShapeKind::ScallopBadge,
+        ShapeKind::ShieldBadge,
+        ShapeKind::RibbonBanner,
+        ShapeKind::TicketStub,
+        ShapeKind::Crown,
+        ShapeKind::Line,
+        ShapeKind::Arrow,
+        ShapeKind::ArrowLeft,
+        ShapeKind::ArrowUp,
+        ShapeKind::ArrowDown,
+        ShapeKind::DoubleArrow,
+        ShapeKind::BlockArrow,
+        ShapeKind::ChevronRight,
+        ShapeKind::CurvedArrow,
+        ShapeKind::CursorHand,
+        ShapeKind::SpeechBubble,
+        ShapeKind::SpeechOval,
+        ShapeKind::ThoughtCloud,
+        ShapeKind::ShoutBurst,
+        ShapeKind::QuoteMark,
+        ShapeKind::ExclamationPop,
+        ShapeKind::QuestionPop,
+        ShapeKind::TagLabel,
+        ShapeKind::Heart,
+        ShapeKind::HeartBroken,
+        ShapeKind::Flame,
+        ShapeKind::Lightning,
+        ShapeKind::Droplet,
+        ShapeKind::Cloud,
+        ShapeKind::CrescentMoon,
+        ShapeKind::Smiley,
+        ShapeKind::PlayBadge,
+        ShapeKind::CheckBadge,
+        ShapeKind::CrossMark,
+        ShapeKind::PlusMark,
+        ShapeKind::LocationPin,
+        ShapeKind::MusicNote,
+        ShapeKind::CornerFrame,
+        ShapeKind::RecBadge,
+    ];
+
     /// The name a document writes, and what a library payload carries.
     pub fn id(self) -> &'static str {
         match self {
             ShapeKind::Square => "square",
+            ShapeKind::RoundedSquare => "rounded-square",
             ShapeKind::Circle => "circle",
+            ShapeKind::Ring => "ring",
+            ShapeKind::Pill => "pill",
             ShapeKind::Triangle => "triangle",
+            ShapeKind::Diamond => "diamond",
+            ShapeKind::Pentagon => "pentagon",
+            ShapeKind::Hexagon => "hexagon",
+            ShapeKind::Octagon => "octagon",
             ShapeKind::Parallelogram => "parallelogram",
             ShapeKind::Trapezoid => "trapezoid",
+            ShapeKind::StarFour => "star-four",
+            ShapeKind::StarFive => "star-five",
+            ShapeKind::StarSix => "star-six",
+            ShapeKind::StarEight => "star-eight",
+            ShapeKind::BurstTwelve => "burst-twelve",
+            ShapeKind::ScallopBadge => "scallop-badge",
+            ShapeKind::ShieldBadge => "shield-badge",
+            ShapeKind::RibbonBanner => "ribbon-banner",
+            ShapeKind::TicketStub => "ticket-stub",
+            ShapeKind::Crown => "crown",
             ShapeKind::Line => "line",
             ShapeKind::Arrow => "arrow",
+            ShapeKind::ArrowLeft => "arrow-left",
+            ShapeKind::ArrowUp => "arrow-up",
+            ShapeKind::ArrowDown => "arrow-down",
+            ShapeKind::DoubleArrow => "double-arrow",
+            ShapeKind::BlockArrow => "block-arrow",
+            ShapeKind::ChevronRight => "chevron-right",
+            ShapeKind::CurvedArrow => "curved-arrow",
+            ShapeKind::CursorHand => "cursor-hand",
+            ShapeKind::SpeechBubble => "speech-bubble",
+            ShapeKind::SpeechOval => "speech-oval",
+            ShapeKind::ThoughtCloud => "thought-cloud",
+            ShapeKind::ShoutBurst => "shout-burst",
+            ShapeKind::QuoteMark => "quote-mark",
+            ShapeKind::ExclamationPop => "exclamation-pop",
+            ShapeKind::QuestionPop => "question-pop",
+            ShapeKind::TagLabel => "tag-label",
+            ShapeKind::Heart => "heart",
+            ShapeKind::HeartBroken => "heart-broken",
+            ShapeKind::Flame => "flame",
+            ShapeKind::Lightning => "lightning",
+            ShapeKind::Droplet => "droplet",
+            ShapeKind::Cloud => "cloud",
+            ShapeKind::CrescentMoon => "crescent-moon",
+            ShapeKind::Smiley => "smiley",
+            ShapeKind::PlayBadge => "play-badge",
+            ShapeKind::CheckBadge => "check-badge",
+            ShapeKind::CrossMark => "cross-mark",
+            ShapeKind::PlusMark => "plus-mark",
+            ShapeKind::LocationPin => "location-pin",
+            ShapeKind::MusicNote => "music-note",
+            ShapeKind::CornerFrame => "corner-frame",
+            ShapeKind::RecBadge => "rec-badge",
         }
     }
 
     /// The figure `id` names, if this build knows it.
     pub fn parse(id: &str) -> Option<ShapeKind> {
-        [
-            ShapeKind::Square,
-            ShapeKind::Circle,
-            ShapeKind::Triangle,
-            ShapeKind::Parallelogram,
-            ShapeKind::Trapezoid,
-            ShapeKind::Line,
-            ShapeKind::Arrow,
-        ]
-        .into_iter()
-        .find(|kind| kind.id() == id)
+        Self::ALL.into_iter().find(|kind| kind.id() == id)
+    }
+
+    /// Relative `(width, height)` box factors in units of `size`, matching
+    /// `chillstudio_text::render_shape`'s own aspect box.
+    pub fn box_factors(self, stroke_width: f64, size: f64) -> (f64, f64) {
+        match self {
+            ShapeKind::Triangle => (1.0, 0.866),
+            ShapeKind::Pill => (1.0, 0.52),
+            ShapeKind::Parallelogram | ShapeKind::Trapezoid | ShapeKind::TicketStub => (1.0, 0.6),
+            ShapeKind::RibbonBanner => (1.0, 0.46),
+            ShapeKind::Crown | ShapeKind::Cloud => (1.0, 0.68),
+            ShapeKind::SpeechBubble | ShapeKind::SpeechOval | ShapeKind::ThoughtCloud => {
+                (1.0, 0.82)
+            }
+            ShapeKind::PlayBadge => (1.0, 0.72),
+            ShapeKind::BlockArrow => (1.0, 0.56),
+            ShapeKind::ChevronRight | ShapeKind::QuoteMark => (1.0, 0.72),
+            ShapeKind::ShieldBadge | ShapeKind::LocationPin | ShapeKind::Droplet | ShapeKind::Flame => {
+                (0.80, 1.0)
+            }
+            ShapeKind::Lightning | ShapeKind::CursorHand => (0.74, 1.0),
+            ShapeKind::ExclamationPop | ShapeKind::QuestionPop => (0.58, 1.0),
+            ShapeKind::Line => (1.0, (stroke_width / size.max(0.01)).max(0.02)),
+            ShapeKind::Arrow | ShapeKind::ArrowLeft | ShapeKind::DoubleArrow => {
+                (1.0, (stroke_width * 4.0 / size.max(0.01)).max(0.24))
+            }
+            ShapeKind::ArrowUp | ShapeKind::ArrowDown => {
+                ((stroke_width * 4.0 / size.max(0.01)).max(0.24), 1.0)
+            }
+            _ => (1.0, 1.0),
+        }
     }
 }
 
@@ -928,11 +1167,78 @@ pub struct ShapeStyle {
 }
 
 impl ShapeStyle {
-    /// The default look of one figure: solid white, no outline.
+    /// The default look of one figure: crisp white for geometric primitives
+    /// (preserving historic project defaults), and vibrant die-cut sticker
+    /// palettes for expressive badges, callouts, and reaction stickers.
     pub fn of(kind: ShapeKind) -> ShapeStyle {
-        ShapeStyle {
+        let base = ShapeStyle {
             kind,
             ..ShapeStyle::default()
+        };
+        let (fill, stroke, stroke_width, size) = match kind {
+            // Keep original 7 shapes untouched so existing project tests hold.
+            ShapeKind::Square
+            | ShapeKind::Circle
+            | ShapeKind::Triangle
+            | ShapeKind::Parallelogram
+            | ShapeKind::Trapezoid
+            | ShapeKind::Line
+            | ShapeKind::Arrow => return base,
+
+            ShapeKind::StarFour => ("#fef08a", "#ffffff", 0.008, 0.28),
+            ShapeKind::StarFive | ShapeKind::StarSix | ShapeKind::StarEight => {
+                ("#facc15", "#ffffff", 0.012, 0.30)
+            }
+            ShapeKind::BurstTwelve => ("#ff3b5c", "#ffffff", 0.012, 0.34),
+            ShapeKind::ScallopBadge => ("#38bdf8", "#ffffff", 0.012, 0.32),
+            ShapeKind::ShieldBadge => ("#6366f1", "#ffffff", 0.012, 0.32),
+            ShapeKind::RibbonBanner => ("#ec4899", "#ffffff", 0.010, 0.38),
+            ShapeKind::TicketStub => ("#f59e0b", "#ffffff", 0.010, 0.36),
+            ShapeKind::Crown => ("#facc15", "#ffffff", 0.012, 0.30),
+
+            ShapeKind::ArrowLeft
+            | ShapeKind::ArrowUp
+            | ShapeKind::ArrowDown
+            | ShapeKind::DoubleArrow
+            | ShapeKind::CurvedArrow => ("#ffd60a", "", 0.016, 0.32),
+            ShapeKind::BlockArrow => ("#ff2d55", "#ffffff", 0.012, 0.34),
+            ShapeKind::ChevronRight => ("#38bdf8", "", 0.018, 0.28),
+            ShapeKind::CursorHand => ("#ffffff", "#111827", 0.010, 0.26),
+
+            ShapeKind::SpeechBubble | ShapeKind::SpeechOval | ShapeKind::ThoughtCloud => {
+                ("#ffffff", "#18181b", 0.012, 0.36)
+            }
+            ShapeKind::ShoutBurst => ("#fde047", "#18181b", 0.012, 0.38),
+            ShapeKind::QuoteMark => ("#c084fc", "#ffffff", 0.008, 0.26),
+            ShapeKind::ExclamationPop => ("#ef4444", "#ffffff", 0.012, 0.30),
+            ShapeKind::QuestionPop => ("#f97316", "#ffffff", 0.012, 0.30),
+            ShapeKind::TagLabel => ("#10b981", "#ffffff", 0.010, 0.30),
+
+            ShapeKind::Heart | ShapeKind::HeartBroken => ("#ff2d55", "#ffffff", 0.012, 0.28),
+            ShapeKind::Flame => ("#ff6b1a", "#ffffff", 0.012, 0.30),
+            ShapeKind::Lightning => ("#facc15", "#18181b", 0.010, 0.32),
+            ShapeKind::Droplet => ("#38bdf8", "#ffffff", 0.010, 0.28),
+            ShapeKind::Cloud => ("#f8fafc", "#94a3b8", 0.008, 0.34),
+            ShapeKind::CrescentMoon => ("#fde047", "#ffffff", 0.008, 0.28),
+            ShapeKind::Smiley => ("#facc15", "#18181b", 0.010, 0.28),
+
+            ShapeKind::PlayBadge => ("#ef4444", "#ffffff", 0.010, 0.30),
+            ShapeKind::CheckBadge => ("#22c55e", "#ffffff", 0.010, 0.28),
+            ShapeKind::CrossMark => ("#ef4444", "", 0.020, 0.26),
+            ShapeKind::PlusMark => ("#38bdf8", "", 0.020, 0.26),
+            ShapeKind::LocationPin => ("#ef4444", "#ffffff", 0.010, 0.30),
+            ShapeKind::MusicNote => ("#c084fc", "#ffffff", 0.010, 0.28),
+            ShapeKind::CornerFrame => ("#ffffff", "", 0.014, 0.42),
+            ShapeKind::RecBadge => ("#ef4444", "#ffffff", 0.008, 0.24),
+
+            _ => ("#ffffff", "", 0.012, 0.32),
+        };
+        ShapeStyle {
+            kind,
+            size,
+            fill: fill.to_owned(),
+            stroke: stroke.to_owned(),
+            stroke_width,
         }
     }
 

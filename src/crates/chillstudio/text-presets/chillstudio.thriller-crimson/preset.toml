@@ -1,0 +1,14 @@
+id = "chillstudio.thriller-crimson"
+name = "Thriller Suspense"
+language = "Latin"
+order = 47
+sample = "FEAR"
+
+[style]
+content = "SỰ THẬT PHÍA SAU"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.082
+color = "#ef4444"
+tracking = 0.02
+shadow = true

@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.matrix-column-drop"
+name = "Digital Column Drop"
+kind = "transition"
+category = "Glitch"
+order = 54
+description = "Vertical digital columns cascade down at staggered speeds."
+
+[[param]]
+key = "columns"
+label = "Columns"
+min = 6
+max = 32
+default = 16
+step = 1
+unit = ""
+
+[transition]
+entry = "effect.wgsl"
+xfade = "vdslice"

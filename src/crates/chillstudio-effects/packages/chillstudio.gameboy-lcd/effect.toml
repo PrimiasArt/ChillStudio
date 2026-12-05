@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.gameboy-lcd"
+name = "Retro 4-Tone LCD"
+kind = "effect"
+category = "Retro"
+order = 49
+intensity = "mix_amt"
+description = "Classic 1989 olive-green handheld console 4-tone palette."
+
+[[param]]
+key = "mix_amt"
+label = "LCD Mix"
+min = 0
+max = 100
+default = 85
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

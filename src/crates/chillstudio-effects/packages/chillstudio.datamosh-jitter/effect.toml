@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.datamosh-jitter"
+name = "Block Jitter Cut"
+kind = "transition"
+category = "Glitch"
+order = 52
+description = "Digital macro-block displacement and neon edge inversion."
+
+[[param]]
+key = "chaos"
+label = "Glitch Chaos"
+min = 10
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "pixelize"

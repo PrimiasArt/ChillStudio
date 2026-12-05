@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.swirl-warp"
+name = "Swirl Twist"
+kind = "effect"
+category = "Distort"
+order = 65
+intensity = "twist"
+description = "Smooth spiral whirlpool twist strongest at the centre."
+
+[[param]]
+key = "twist"
+label = "Twist"
+min = -180
+max = 180
+default = 65
+step = 2
+unit = "deg"
+
+[wgsl]
+entry = "effect.wgsl"

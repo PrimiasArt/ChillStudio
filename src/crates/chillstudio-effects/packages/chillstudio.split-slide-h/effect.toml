@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.split-slide-h"
+name = "Split Doors H"
+kind = "transition"
+category = "Slide"
+order = 36
+description = "Splits the outgoing shot horizontally like sliding elevator doors."
+
+[[param]]
+key = "feather"
+label = "Edge Softness"
+min = 0
+max = 20
+default = 3
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "horzopen"

@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.vhs-1994"
+name = "90s Camcorder"
+kind = "filter"
+category = "Retro"
+order = 114
+intensity = "amount"
+description = "Faded 1994 home-video tape black lift and nostalgic magenta-cyan drift."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.pixelate-mosaic"
+name = "Pixel Mosaic Cut"
+kind = "transition"
+category = "Glitch"
+order = 48
+description = "Quantises into chunky retro pixels at the cut midpoint."
+
+[[param]]
+key = "blocks"
+label = "Block Size"
+min = 8
+max = 80
+default = 36
+step = 1
+unit = "px"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "pixelize"

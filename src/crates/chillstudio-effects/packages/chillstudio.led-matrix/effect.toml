@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.led-matrix"
+name = "LED Dot Matrix"
+kind = "effect"
+category = "Retro"
+order = 45
+intensity = "pitch"
+description = "Stadium Jumbotron circular RGB LED dot matrix wall."
+
+[[param]]
+key = "pitch"
+label = "Dot Pitch"
+min = 2
+max = 16
+default = 6
+step = 1
+unit = "px"
+
+[wgsl]
+entry = "effect.wgsl"

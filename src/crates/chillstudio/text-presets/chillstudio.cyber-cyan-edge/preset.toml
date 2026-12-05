@@ -1,0 +1,17 @@
+id = "chillstudio.cyber-cyan-edge"
+name = "Cyberpunk Cyan"
+language = "Latin"
+order = 18
+sample = "2077"
+
+[style]
+content = "CYBER STUDIO"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+italic = true
+fontSize = 0.105
+color = "#22d3ee"
+strokeColor = "#083344"
+strokeWidth = 0.016
+shadow = true
+tracking = 0.01

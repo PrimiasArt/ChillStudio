@@ -7,7 +7,7 @@ Tài liệu này tổng hợp đầy đủ kiến trúc, trạng thái mã ngu�
 ## 1. Thông tin định danh & Vị trí thư mục
 
 - **Tên dự án:** Chill Studio (NKI Edition)
-- **Phiên bản hiện tại:** `0.2.7` (khai báo tại `src/Cargo.toml`)
+- **Phiên bản hiện tại:** `0.2.8` (khai báo tại `src/Cargo.toml`)
 - **Ngôn ngữ & Công nghệ cốt lõi:**
   - **Rust 1.93** (Edition 2024, Workspace Resolver v3)
   - **Giao diện gốc (Native GPU UI):** Slint `1.18.1` + Skia renderer + `wgpu 30` (chia sẻ chung 1 GPU device giữa giao diện và bộ ghép hình video, không dùng Electron/WebView)
@@ -48,7 +48,7 @@ Toàn bộ mã nguồn Rust nằm trong `src/` với 14 crate tách biệt rõ t
 
 ---
 
-## 3. Các nâng cấp đột phá NKI Edition đã triển khai (v0.2.7)
+## 3. Các nâng cấp đột phá NKI Edition đã triển khai (v0.2.7 – v0.2.8)
 
 ### 3.1. Dựng video bằng cách sửa chữ (Transcript-based Editing) & Xóa từ đệm 1-Click
 - **File chính:**
@@ -112,6 +112,18 @@ Toàn bộ mã nguồn Rust nằm trong `src/` với 14 crate tách biệt rõ t
    ```
    Chạy bằng lệnh: `chillstudio-cli from-manifest scenes.json`.
 
+### 3.6. Đại nâng cấp Kho Sáng Tạo 495+ Assets & Custom Image Sticker Studio (`v0.2.8`)
+- **Custom Image Sticker Studio (`src/crates/chillstudio-host/src/stickers.rs`, `chillstudio.sticker-outline`):**
+  - Nhập bất kỳ ảnh nào (`+ Ảnh làm Sticker`), tự động tách nền 3 tầng offline (`IS-Net` Object 1024×1024 -> `RVM`/Selfie ONNX -> thuật toán flood-fill biên thông minh kèm làm mềm cạnh cho logo/thú cưng/đồ vật), tự chèn viền đệm trong suốt an toàn 14% và lưu bền vững tại `<AppDirs.data>/stickers/`.
+  - Shader GPU `chillstudio.sticker-outline` (Euclidean Distance Transform 2-pass) bọc **viền trắng die-cut sắc nét tùy chỉnh độ dày 0–50 px** theo thời gian thực ngay trên thanh trượt của tab Stickers, kèm 4 tông màu viền (`Trắng`, `Kem`, `Vàng Pop`, `Đen Ink`) và bóng đổ mềm.
+- **Mở rộng gấp hàng chục lần toàn bộ 6 ngăn thư viện sáng tạo:**
+  - **Text Presets (`99` mẫu):** Hormozi, MrBeast, Podcast Pill, Karaoke, Breaking News, Neon Cyberpunk, Esports MVP, Seoul Cafe, Cinema Anamorphic, Flash Sale và kệ tiếng Việt/đa ngôn ngữ (`src/crates/chillstudio/text-presets/`).
+  - **Stickers (`56` vector + không giới hạn ảnh cá nhân):** Hình khối, khung viền, ngôi sao, huy hiệu sale, vương miện, mũi tên chỉ dẫn, bóng thoại truyện tranh, biểu cảm (tim, lửa, tia sét, mặt cười) và HUD quay phim (`ShapeKind` / `Figure`).
+  - **Transitions (`62` chuyển cảnh GPU Format-2):** Whip Up/Down/Right, Crash Zoom, Split Doors, Vortex Spin, Paparazzi/Golden/Neon Flash, Luma Melt, 35mm Film Roll, VHS Tape Snap, Water Ripple, Fisheye Pop, Venetian Blinds, Diamond/Heart Iris.
+  - **Effects (`84` hiệu ứng hình GPU + `25` hiệu ứng âm thanh):** Neon Rim Glow, Sticker Drop Shadow, Handheld/Impact Quake, Bass Pump, Heartbeat, Triple Stack, Quad/Nine Grid, Mirror, Kaleidoscope, VHS 1998, CRT Curved TV, LED Matrix, Sunbeams, Snowfall, Rising Embers, Tilt-Shift, Spin Blur, Manga Ink, Neon Edges, Thermal/Night Vision, 2.39:1 Letterbox.
+  - **Filters (`129` bộ lọc màu `space = "display"`):** Dune Desert, Atomic IMAX, Matrix Code, Portra 400, Gold 200, Ektar 100, CineStill 800T, Velvia 50, Seoul Milk Tea, Đà Lạt Sương Mù, Hà Nội Mùa Thu, Sài Gòn 1990s, Porcelain Glow, Espresso Bar, Amalfi Summer, Ilford HP5, Kodak Tri-X.
+  - **Templates (`24` mẫu dựng khởi đầu 1-Click):** Viral Hook 9:16, Podcast Split, Storytime, GRWM, Review Ẩm Thực, Travel Check-in, Gym, Chill Lyrics, YouTube Intro 16:9, Tech HUD, Documentary Bio, Cinema 2.39:1, Camcorder 1998, Flash Sale -50%, Gaming MVP (`src/crates/chillstudio-project/src/starter_templates.rs`).
+
 ---
 
 ## 4. Quy trình Kiểm tra, Build & Các lưu ý hạ tầng CI
@@ -127,7 +139,7 @@ Máy hiện có sẵn Python tại `C:\Users\nguye\.local\bin\python3.14.exe` (c
 ### Lưu ý quan trọng về GitHub Actions
 1. **ONNX Runtime NuGet (`scripts/ci/deps.lock`):** Repo `microsoft/onnxruntime` trên GitHub từng bị ẩn trả về 404, nên dự án đã chuyển sang tải gói `.nupkg` chính thức có chữ ký của Microsoft từ `api.nuget.org` (`onnxruntime-1.28.0` và `onnxruntime-1.23.2`), giải nén bằng `[System.IO.Compression.ZipFile]::ExtractToDirectory` trên Windows để không vướng ký tự `[]` của `[Content_Types].xml`.
 2. **Hạn mức máy ảo macOS khi đẩy Release:** Workflow `Release` (`release.yml`) tự gọi lại cả `ci.yml` và `mobile.yml` bên trong nó. Khi đẩy tag `v*`, tránh chạy song song thêm nhiều lượt `main` dư thừa để không chạm trần 5 máy ảo macOS miễn phí của GitHub.
-3. **Điểm cần tinh chỉnh nhỏ cho `v0.2.8` trong `.github/workflows/mobile.yml`:** Ở dòng 294 (`matrix: api: [30, 35]`), Slint 1.18 (`unstable-wgpu-30`) trên Android yêu cầu Vulkan, trong khi trình giả lập Android 11 (`API 30`) cũ của Google chỉ có OpenGL ES (còn `API 35` có Vulkan và vượt qua smoke test 100%). Đổi dòng 294 thành `api: [35]` (hoặc `[34, 35]`) ở lần release tiếp theo sẽ giúp bước cuối `Publish release` tự động tạo Draft Release trọn vẹn không bị chặn bởi `API 30`.
+3. **Android Smoke Vulkan (`mobile.yml`):** Ở dòng 294 của `.github/workflows/mobile.yml`, matrix đã được cấu hình thành `api: [35]` để tương thích hoàn toàn với Vulkan của Slint 1.18 trên trình giả lập Android 15, giúp bước `Publish release` tự động xuất bản Release trọn vẹn.
 
 ---
 

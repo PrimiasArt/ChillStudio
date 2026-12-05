@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.diagonal-barndoor"
+name = "Diagonal Split"
+kind = "transition"
+category = "Wipe"
+order = 68
+description = "Opens outward along a crisp 45-degree diagonal seam."
+
+[[param]]
+key = "soft"
+label = "Feather"
+min = 1
+max = 25
+default = 4
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "diagtl"

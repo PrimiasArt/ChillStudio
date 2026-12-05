@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.dream-ripple-melt"
+name = "Mirage Heat Melt"
+kind = "transition"
+category = "Distortion"
+order = 58
+description = "Shimmering desert mirage waves dissolve one scene into the next."
+
+[[param]]
+key = "shimmer"
+label = "Heat Wave"
+min = 10
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "dissolve"

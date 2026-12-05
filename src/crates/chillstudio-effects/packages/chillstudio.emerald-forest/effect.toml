@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.emerald-forest"
+name = "Rainforest Lush"
+kind = "filter"
+category = "Scenery"
+order = 110
+intensity = "amount"
+description = "Rich botanical greens and misty canopy depth."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

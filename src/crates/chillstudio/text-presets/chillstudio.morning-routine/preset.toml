@@ -1,0 +1,14 @@
+id = "chillstudio.morning-routine"
+name = "Morning Sun"
+language = "Latin"
+order = 38
+sample = "07:00"
+
+[style]
+content = "7:00 AM • MORNING ROUTINE"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.062
+color = "#fef9c3"
+shadow = true
+tracking = 0.014

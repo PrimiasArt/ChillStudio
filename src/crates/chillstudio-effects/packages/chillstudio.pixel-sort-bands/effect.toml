@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.pixel-sort-bands"
+name = "Digital Banding"
+kind = "effect"
+category = "Glitch"
+order = 47
+intensity = "steps"
+description = "Stylised cyber luma quantisation bands."
+
+[[param]]
+key = "steps"
+label = "Levels"
+min = 3
+max = 24
+default = 8
+step = 1
+unit = ""
+
+[wgsl]
+entry = "effect.wgsl"

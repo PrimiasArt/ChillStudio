@@ -1,0 +1,18 @@
+id = "chillstudio.whisper-caption"
+name = "Soft Whisper"
+language = "Latin"
+order = 15
+offsetY = 0.34
+sample = "soft"
+
+[style]
+content = "đôi khi bình yên chỉ là thế này..."
+fontFamily = "Hanken Grotesk"
+fontWeight = 500
+italic = true
+fontSize = 0.048
+color = "#f1f5f9"
+strokeColor = "#0f172a"
+strokeWidth = 0.008
+shadow = true
+tracking = 0.004

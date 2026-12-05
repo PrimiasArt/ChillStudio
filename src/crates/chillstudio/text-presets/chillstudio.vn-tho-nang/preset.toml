@@ -1,0 +1,15 @@
+id = "chillstudio.vn-tho-nang"
+name = "Thơ & Tản Văn"
+language = "Vietnamese"
+order = 62
+sample = "Thơ"
+
+[style]
+content = "Chiều nghiêng nắng đổ bên thềm"
+fontFamily = "Hanken Grotesk"
+fontWeight = 500
+italic = true
+fontSize = 0.062
+color = "#fef3c7"
+shadow = true
+tracking = 0.006

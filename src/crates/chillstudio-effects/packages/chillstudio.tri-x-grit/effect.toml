@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.tri-x-grit"
+name = "Kodak Tri-X"
+kind = "filter"
+category = "Black & White"
+order = 127
+intensity = "amount"
+description = "Punchy street-photography silver halide contrast and deep blacks."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

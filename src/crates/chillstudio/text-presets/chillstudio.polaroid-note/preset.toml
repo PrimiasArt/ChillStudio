@@ -1,0 +1,19 @@
+id = "chillstudio.polaroid-note"
+name = "Polaroid Note"
+language = "Latin"
+order = 39
+offsetY = 0.34
+sample = "2026"
+
+[style]
+content = "Lưu lại khoảnh khắc thanh xuân"
+fontFamily = "Hanken Grotesk"
+fontWeight = 600
+italic = true
+fontSize = 0.052
+color = "#18181b"
+background = "#fafafaf5"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.028
+backgroundPaddingY = 0.012
+shadow = true

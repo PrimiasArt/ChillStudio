@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.cassette-summer"
+name = "80s Postcard"
+kind = "filter"
+category = "Retro"
+order = 118
+intensity = "amount"
+description = "Sun-bleached 1980s coastal postcard warmth and milky blacks."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

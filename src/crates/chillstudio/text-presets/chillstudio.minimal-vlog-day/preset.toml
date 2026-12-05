@@ -1,0 +1,14 @@
+id = "chillstudio.minimal-vlog-day"
+name = "Minimal Day"
+language = "Latin"
+order = 35
+sample = "DAY 1"
+
+[style]
+content = "NGÀY 01 • ĐÀ LẠT"
+fontFamily = "Hanken Grotesk"
+fontWeight = 600
+fontSize = 0.068
+color = "#ffffff"
+tracking = 0.022
+shadow = true

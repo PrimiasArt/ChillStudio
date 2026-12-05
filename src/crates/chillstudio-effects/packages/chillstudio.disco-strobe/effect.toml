@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.disco-strobe"
+name = "Club Party Strobe"
+kind = "effect"
+category = "Light"
+order = 51
+intensity = "energy"
+description = "Cycling neon club colour wash for party and dance cuts."
+
+[[param]]
+key = "energy"
+label = "Club Glow"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

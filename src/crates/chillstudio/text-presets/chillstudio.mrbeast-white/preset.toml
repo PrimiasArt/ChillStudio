@@ -1,0 +1,17 @@
+id = "chillstudio.mrbeast-white"
+name = "Beast Stroke"
+language = "Latin"
+order = 7
+offsetY = 0.24
+sample = "WOW!"
+
+[style]
+content = "KHÔNG THỂ TIN NỔI!"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.088
+color = "#ffffff"
+strokeColor = "#000000"
+strokeWidth = 0.022
+shadow = true
+tracking = 0.003

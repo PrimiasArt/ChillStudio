@@ -1,0 +1,17 @@
+id = "chillstudio.esports-mvp"
+name = "Esports MVP"
+language = "Latin"
+order = 25
+sample = "MVP"
+
+[style]
+content = "HIGHLIGHT MVP"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+italic = true
+fontSize = 0.11
+color = "#facc15"
+strokeColor = "#18181b"
+strokeWidth = 0.02
+shadow = true
+tracking = 0.006

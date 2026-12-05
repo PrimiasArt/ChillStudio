@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.mirror-vertical"
+name = "Mirror Top-Bottom"
+kind = "effect"
+category = "Split"
+order = 36
+intensity = "horizon"
+description = "Water-like vertical reflection across a movable horizon."
+
+[[param]]
+key = "horizon"
+label = "Horizon"
+min = 20
+max = 80
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

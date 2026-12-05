@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.golden-hour-glow"
+name = "Sunset Rim Flare"
+kind = "effect"
+category = "Light"
+order = 56
+intensity = "warmth"
+description = "Warm late-afternoon golden-hour sunlight wash across the frame."
+
+[[param]]
+key = "warmth"
+label = "Warm Glow"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

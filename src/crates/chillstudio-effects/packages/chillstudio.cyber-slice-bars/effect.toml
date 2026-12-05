@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.cyber-slice-bars"
+name = "Cyber Slice Bars"
+kind = "transition"
+category = "Glitch"
+order = 50
+description = "Alternating horizontal slices slide in opposing directions."
+
+[[param]]
+key = "bars"
+label = "Slice Count"
+min = 4
+max = 24
+default = 10
+step = 1
+unit = ""
+
+[transition]
+entry = "effect.wgsl"
+xfade = "hlslice"

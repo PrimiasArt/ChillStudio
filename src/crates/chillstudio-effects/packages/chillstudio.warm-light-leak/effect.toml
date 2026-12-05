@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.warm-light-leak"
+name = "Kodak Light Leak"
+kind = "effect"
+category = "Light"
+order = 53
+intensity = "leak"
+description = "Organic warm amber-crimson film canister light leak along frame borders."
+
+[[param]]
+key = "leak"
+label = "Light Leak"
+min = 0
+max = 100
+default = 55
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

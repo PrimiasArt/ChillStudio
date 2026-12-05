@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.drop-shadow"
+name = "Sticker Drop Shadow"
+kind = "effect"
+category = "Cutout"
+order = 13
+intensity = "offset"
+description = "Soft offset dark drop shadow behind cut-out stickers, titles, and overlays."
+
+[[param]]
+key = "offset"
+label = "Shadow Offset"
+min = 0
+max = 40
+default = 12
+step = 1
+unit = "px"
+
+[wgsl]
+entry = "effect.wgsl"

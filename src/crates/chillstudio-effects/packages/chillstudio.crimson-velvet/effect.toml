@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.crimson-velvet"
+name = "Red Room"
+kind = "filter"
+category = "Stylised"
+order = 122
+intensity = "amount"
+description = "Dramatic concert ruby-crimson wash and velvet shadow depth."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

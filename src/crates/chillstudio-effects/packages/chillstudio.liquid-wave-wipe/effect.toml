@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.liquid-wave-wipe"
+name = "Liquid Wave Wipe"
+kind = "transition"
+category = "Distortion"
+order = 57
+description = "Fluid sinusoidal wave sweeping smoothly across the frame."
+
+[[param]]
+key = "wave"
+label = "Wave Height"
+min = 5
+max = 60
+default = 25
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "smoothright"

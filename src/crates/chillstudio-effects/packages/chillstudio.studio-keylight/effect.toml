@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.studio-keylight"
+name = "Studio Portrait"
+kind = "filter"
+category = "Portrait"
+order = 93
+intensity = "amount"
+description = "Crisp magazine studio key-light separation with faithful skin tones."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

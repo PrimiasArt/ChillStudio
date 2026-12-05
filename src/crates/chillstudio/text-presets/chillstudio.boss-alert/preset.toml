@@ -1,0 +1,19 @@
+id = "chillstudio.boss-alert"
+name = "Boss Fight"
+language = "Latin"
+order = 29
+sample = "BOSS"
+
+[style]
+content = "TRÙM CUỐI XUẤT HIỆN"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.084
+color = "#ffffff"
+background = "#7f1d1deb"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.032
+backgroundPaddingY = 0.014
+strokeColor = "#ef4444"
+strokeWidth = 0.008
+tracking = 0.008

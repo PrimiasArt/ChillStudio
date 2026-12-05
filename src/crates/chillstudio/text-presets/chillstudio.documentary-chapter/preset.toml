@@ -1,0 +1,15 @@
+id = "chillstudio.documentary-chapter"
+name = "Docu Chapter"
+language = "Latin"
+order = 44
+sample = "CH.01"
+
+[style]
+content = "CHƯƠNG I\nNGƯỜI GIỮ LỬA"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.072
+color = "#ffffff"
+lineHeight = 1.25
+tracking = 0.012
+shadow = true

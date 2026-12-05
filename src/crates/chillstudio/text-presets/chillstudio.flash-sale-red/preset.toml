@@ -1,0 +1,18 @@
+id = "chillstudio.flash-sale-red"
+name = "Flash Sale"
+language = "Latin"
+order = 51
+offsetY = -0.28
+sample = "SALE"
+
+[style]
+content = "⚡ FLASH SALE HÔM NAY"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.076
+color = "#fde047"
+background = "#dc2626f5"
+backgroundRadius = 0.018
+backgroundPaddingX = 0.032
+backgroundPaddingY = 0.014
+shadow = true

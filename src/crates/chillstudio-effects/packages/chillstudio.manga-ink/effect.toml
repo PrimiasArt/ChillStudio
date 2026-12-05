@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.manga-ink"
+name = "Manga Ink Lines"
+kind = "effect"
+category = "Stylize"
+order = 68
+intensity = "ink"
+description = "Black-and-white manga ink linework and high-contrast paper tone."
+
+[[param]]
+key = "ink"
+label = "Ink Weight"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

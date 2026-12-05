@@ -1,0 +1,17 @@
+id = "chillstudio.clutch-combo"
+name = "Clutch Combo"
+language = "Latin"
+order = 28
+offsetY = 0.24
+sample = "x99"
+
+[style]
+content = "PHA XỬ LÝ THẦN SẦU!"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+italic = true
+fontSize = 0.076
+color = "#38bdf8"
+strokeColor = "#0f172a"
+strokeWidth = 0.018
+shadow = true

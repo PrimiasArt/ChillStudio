@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.fuji-provia-100f"
+name = "Provia 100F"
+kind = "filter"
+category = "Film"
+order = 75
+intensity = "amount"
+description = "Crisp neutral-cool daylight slide stock with faithful highlights."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

@@ -1,0 +1,24 @@
+# Opaque foreground pixels remain untouched while transparent regions outside
+# the silhouette receive the die-cut outline and drop shadow.
+
+[[probe]]
+name = "default opaque subject"
+input = [0.4, 0.25, 0.15, 1]
+expect = [0.4, 0.25, 0.15, 1]
+
+[[probe]]
+name = "default empty background"
+input = [0, 0, 0, 0]
+expect = [0, 0, 0, 0]
+
+[[probe]]
+name = "minimum"
+at = "min"
+input = [0.4, 0.25, 0.15, 1]
+expect = [0.4, 0.25, 0.15, 1]
+
+[[probe]]
+name = "maximum"
+at = "max"
+input = [0.4, 0.25, 0.15, 1]
+expect = [0.4, 0.25, 0.15, 1]

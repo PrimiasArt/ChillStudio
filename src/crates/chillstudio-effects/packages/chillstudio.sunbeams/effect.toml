@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.sunbeams"
+name = "Golden Sunbeams"
+kind = "effect"
+category = "Light"
+order = 50
+intensity = "rays"
+description = "Warm diagonal sunlight rays streaming from the top corner."
+
+[[param]]
+key = "rays"
+label = "Sunbeams"
+min = 0
+max = 100
+default = 55
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

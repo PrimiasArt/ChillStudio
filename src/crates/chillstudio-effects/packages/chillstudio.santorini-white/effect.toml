@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.santorini-white"
+name = "Aegean Blue"
+kind = "filter"
+category = "Scenery"
+order = 111
+intensity = "amount"
+description = "Dazzling whitewashed Cycladic walls and deep cobalt sea."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

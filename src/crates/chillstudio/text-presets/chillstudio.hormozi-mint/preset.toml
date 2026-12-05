@@ -1,0 +1,17 @@
+id = "chillstudio.hormozi-mint"
+name = "Hormozi Mint"
+language = "Latin"
+order = 6
+offsetY = 0.26
+sample = "10X"
+
+[style]
+content = "TĂNG TỐC GẤP 10 LẦN"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+italic = true
+fontSize = 0.08
+color = "#2ee59d"
+strokeColor = "#090d16"
+strokeWidth = 0.018
+shadow = true

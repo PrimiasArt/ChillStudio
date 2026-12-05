@@ -1,0 +1,18 @@
+id = "chillstudio.price-badge-emerald"
+name = "Price Tag"
+language = "Latin"
+order = 55
+offsetY = 0.28
+sample = "99K"
+
+[style]
+content = "CHỈ TỪ 199.000Đ"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.072
+color = "#ffffff"
+background = "#059669f5"
+backgroundRadius = 0.022
+backgroundPaddingX = 0.032
+backgroundPaddingY = 0.014
+shadow = true

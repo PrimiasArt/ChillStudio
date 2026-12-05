@@ -1,0 +1,17 @@
+id = "chillstudio.sky-pastel-tag"
+name = "Cloud Nine"
+language = "Latin"
+order = 42
+offsetY = -0.3
+sample = "Chill"
+
+[style]
+content = "Bầu trời xanh trong veo"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.056
+color = "#0c4a6e"
+background = "#e0f2fef2"
+backgroundRadius = 0.026
+backgroundPaddingX = 0.03
+backgroundPaddingY = 0.012

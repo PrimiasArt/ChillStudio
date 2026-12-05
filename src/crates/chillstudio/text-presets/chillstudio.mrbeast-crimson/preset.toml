@@ -1,0 +1,16 @@
+id = "chillstudio.mrbeast-crimson"
+name = "Beast Crimson"
+language = "Latin"
+order = 8
+offsetY = -0.28
+sample = "$10K"
+
+[style]
+content = "THỬ THÁCH 24 GIỜ"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.086
+color = "#ff3b5c"
+strokeColor = "#ffffff"
+strokeWidth = 0.016
+shadow = true

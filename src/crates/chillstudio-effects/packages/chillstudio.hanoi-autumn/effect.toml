@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.hanoi-autumn"
+name = "Hanoi Autumn"
+kind = "filter"
+category = "Vibe"
+order = 88
+intensity = "amount"
+description = "Poetic golden-sunlight nostalgia with warm honey highlights."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

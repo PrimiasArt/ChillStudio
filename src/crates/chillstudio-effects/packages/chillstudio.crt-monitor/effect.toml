@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.crt-monitor"
+name = "CRT Curved TV"
+kind = "effect"
+category = "Retro"
+order = 41
+intensity = "curve"
+description = "Curved glass CRT television barrel with scanlines and dark bezel corners."
+
+[[param]]
+key = "curve"
+label = "Screen Curve"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

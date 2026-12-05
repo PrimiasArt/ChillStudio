@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.prism-edge"
+name = "Prism Lens Edge"
+kind = "effect"
+category = "Light"
+order = 52
+intensity = "prism"
+description = "Dreamy rainbow prism dispersion softly blooming near the edges."
+
+[[param]]
+key = "prism"
+label = "Edge Prism"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

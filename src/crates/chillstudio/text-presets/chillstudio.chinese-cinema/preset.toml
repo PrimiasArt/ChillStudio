@@ -1,0 +1,16 @@
+id = "chillstudio.chinese-cinema"
+name = "Mandarin Cinema"
+language = "Chinese"
+order = 65
+offsetY = 0.32
+sample = "中文"
+
+[style]
+content = "光影流年 • 故事开始"
+fontFamily = "Microsoft YaHei"
+fontWeight = 700
+fontSize = 0.068
+color = "#f8fafc"
+strokeColor = "#09090b"
+strokeWidth = 0.01
+shadow = true

@@ -1,0 +1,16 @@
+id = "chillstudio.arcade-score"
+name = "Arcade Score"
+language = "Latin"
+order = 31
+offsetY = -0.34
+sample = "1UP"
+
+[style]
+content = "HIGH SCORE 999,990"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.058
+color = "#fde047"
+strokeColor = "#1e1b4b"
+strokeWidth = 0.014
+tracking = 0.01

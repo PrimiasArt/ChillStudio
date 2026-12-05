@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.diamond-iris-open"
+name = "Diamond Iris"
+kind = "transition"
+category = "Mask"
+order = 66
+description = "Expanding geometric diamond mask from the centre."
+
+[[param]]
+key = "soft"
+label = "Feather"
+min = 1
+max = 25
+default = 5
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleopen"

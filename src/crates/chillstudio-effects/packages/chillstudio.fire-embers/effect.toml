@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.fire-embers"
+name = "Rising Embers"
+kind = "effect"
+category = "Light"
+order = 59
+intensity = "sparks"
+description = "Glowing orange-gold fire sparks drifting upward."
+
+[[param]]
+key = "sparks"
+label = "Embers"
+min = 0
+max = 100
+default = 55
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

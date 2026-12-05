@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.kodak-ektar-100"
+name = "Ektar 100"
+kind = "filter"
+category = "Film"
+order = 72
+intensity = "amount"
+description = "Ultra-vivid fine-grain daylight negative with punchy reds and blues."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

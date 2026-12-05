@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.water-ripple"
+name = "Underwater Ripple"
+kind = "effect"
+category = "Distort"
+order = 63
+intensity = "wave"
+description = "Gentle underwater refraction waves across the entire image."
+
+[[param]]
+key = "wave"
+label = "Wave"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

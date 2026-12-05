@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.float-dream"
+name = "Zero Gravity Float"
+kind = "effect"
+category = "Camera"
+order = 28
+intensity = "drift"
+description = "Weightless figure-eight dreamy floating camera drift."
+
+[[param]]
+key = "drift"
+label = "Float"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

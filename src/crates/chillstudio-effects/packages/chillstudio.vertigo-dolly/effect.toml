@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.vertigo-dolly"
+name = "Vertigo Zoom"
+kind = "effect"
+category = "Camera"
+order = 25
+intensity = "zoom"
+description = "Slow creeping cinema push-in zoom."
+
+[[param]]
+key = "zoom"
+label = "Push In"
+min = 0
+max = 100
+default = 40
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

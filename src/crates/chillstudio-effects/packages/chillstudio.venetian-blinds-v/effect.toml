@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.venetian-blinds-v"
+name = "Venetian Blinds V"
+kind = "transition"
+category = "Wipe"
+order = 64
+description = "Vertical louver slats open cleanly across the frame."
+
+[[param]]
+key = "slats"
+label = "Slat Count"
+min = 4
+max = 24
+default = 12
+step = 1
+unit = ""
+
+[transition]
+entry = "effect.wgsl"
+xfade = "hlslice"

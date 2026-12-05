@@ -1,0 +1,17 @@
+id = "chillstudio.warning-hazard"
+name = "Caution Strip"
+language = "Latin"
+order = 58
+offsetY = -0.3
+sample = "WARN"
+
+[style]
+content = "⚠ ĐỪNG BỎ LỠ CHI TIẾT NÀY"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.058
+color = "#09090b"
+background = "#f59e0bf5"
+backgroundRadius = 0.01
+backgroundPaddingX = 0.03
+backgroundPaddingY = 0.012

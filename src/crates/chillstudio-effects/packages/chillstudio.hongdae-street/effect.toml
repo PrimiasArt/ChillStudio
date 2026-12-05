@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.hongdae-street"
+name = "Hongdae Cool"
+kind = "filter"
+category = "Vibe"
+order = 84
+intensity = "amount"
+description = "Trendy Seoul streetwear slate-grey cool tone with crisp separation."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

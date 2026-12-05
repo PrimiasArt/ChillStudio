@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.batman-amber"
+name = "Gotham Rain"
+kind = "filter"
+category = "Cinematic"
+order = 66
+intensity = "amount"
+description = "Brooding dark amber-rust streetlamps and crushed ink-black shadows."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

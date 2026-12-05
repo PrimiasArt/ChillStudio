@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.bad-signal"
+name = "Analog Wave Interference"
+kind = "effect"
+category = "Glitch"
+order = 48
+intensity = "hum"
+description = "Rolling analog RF wave distortion and hum bar."
+
+[[param]]
+key = "hum"
+label = "Signal Noise"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

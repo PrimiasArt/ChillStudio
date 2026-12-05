@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.platinum-print"
+name = "Platinum Palladium"
+kind = "filter"
+category = "Black & White"
+order = 128
+intensity = "amount"
+description = "Museum-grade warm platinum-ivory fine-art monochrome print."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

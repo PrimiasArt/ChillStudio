@@ -1633,18 +1633,116 @@ fn push_rounded_rect(builder: &mut PathBuilder, rect: Rect, radius: f32) {
 pub enum Figure {
     /// Four equal sides.
     Square,
+    /// Rounded-corner square card.
+    RoundedSquare,
     /// A disc.
     Circle,
+    /// Hollow circular ring.
+    Ring,
+    /// Stadium pill capsule.
+    Pill,
     /// Equilateral, point up.
     Triangle,
+    /// Rhombus diamond.
+    Diamond,
+    /// Regular 5-sided polygon.
+    Pentagon,
+    /// Regular 6-sided polygon.
+    Hexagon,
+    /// Regular 8-sided polygon.
+    Octagon,
     /// A slanted rectangle, leaning right.
     Parallelogram,
     /// A rectangle narrower at the top.
     Trapezoid,
+    /// Four-point sparkle star.
+    StarFour,
+    /// Five-point gold star.
+    StarFive,
+    /// Six-point starburst.
+    StarSix,
+    /// Eight-point starburst.
+    StarEight,
+    /// Twelve-point promo explosion seal.
+    BurstTwelve,
+    /// Ten-lobe scalloped sticker seal.
+    ScallopBadge,
+    /// Crest shield badge.
+    ShieldBadge,
+    /// Swallowtail ribbon banner.
+    RibbonBanner,
+    /// Cinema ticket stub with side notches.
+    TicketStub,
+    /// Three-peak royal crown.
+    Crown,
     /// A horizontal rule.
     Line,
     /// A horizontal rule with a head on its right end.
     Arrow,
+    /// A horizontal rule with a head on its left end.
+    ArrowLeft,
+    /// A vertical rule with a head at the top.
+    ArrowUp,
+    /// A vertical rule with a head at the bottom.
+    ArrowDown,
+    /// Bidirectional horizontal arrow.
+    DoubleArrow,
+    /// Bold filled pointer arrow.
+    BlockArrow,
+    /// Bold double right chevron `>>`.
+    ChevronRight,
+    /// Sweeping curved pointer arrow.
+    CurvedArrow,
+    /// Classic pointer cursor arrow.
+    CursorHand,
+    /// Rounded rectangle dialogue bubble with tail.
+    SpeechBubble,
+    /// Comic oval speech balloon with tail.
+    SpeechOval,
+    /// Fluffy thought cloud with trailing bubbles.
+    ThoughtCloud,
+    /// Jagged comic shout burst balloon.
+    ShoutBurst,
+    /// Bold double quotation marks.
+    QuoteMark,
+    /// Comic exclamation alert mark `!`.
+    ExclamationPop,
+    /// Comic question hook mark `?`.
+    QuestionPop,
+    /// Price/topic hang-tag with punch hole.
+    TagLabel,
+    /// Plump love heart.
+    Heart,
+    /// Heart split by a zigzag crack.
+    HeartBroken,
+    /// Trending fire flame.
+    Flame,
+    /// High-voltage lightning bolt.
+    Lightning,
+    /// Water / sweat / tear droplet.
+    Droplet,
+    /// Soft puffy cloud.
+    Cloud,
+    /// Crescent moon.
+    CrescentMoon,
+    /// Happy smiley emoji face.
+    Smiley,
+    /// Video play button with cutout triangle.
+    PlayBadge,
+    /// Verified circle with checkmark cutout.
+    CheckBadge,
+    /// Bold wrong / cross `X` mark.
+    CrossMark,
+    /// Bold plus `+` mark.
+    PlusMark,
+    /// Map drop pin with centre hole.
+    LocationPin,
+    /// Beamed eighth music notes.
+    MusicNote,
+    /// Camera viewfinder 4-corner brackets.
+    CornerFrame,
+    /// Recording target ring + dot.
+    RecBadge,
 }
 
 /// Everything about a shape's look, in the document's terms: sizes are
@@ -1735,33 +1833,91 @@ fn paint_shape(style: &ShapeStyle, width: u32, height: u32) -> Result<(Pixmap, B
 
     // The figure's own box, before any outline: (w, h), centred.
     let (w, h) = match style.figure {
-        Figure::Square | Figure::Circle => (size, size),
         Figure::Triangle => (size, size * 0.866),
-        Figure::Parallelogram | Figure::Trapezoid => (size, size * 0.6),
+        Figure::Pill => (size, size * 0.52),
+        Figure::Parallelogram | Figure::Trapezoid | Figure::TicketStub => (size, size * 0.6),
+        Figure::RibbonBanner => (size, size * 0.46),
+        Figure::Crown | Figure::Cloud => (size, size * 0.68),
+        Figure::SpeechBubble | Figure::SpeechOval | Figure::ThoughtCloud => (size, size * 0.82),
+        Figure::PlayBadge => (size, size * 0.72),
+        Figure::BlockArrow => (size, size * 0.56),
+        Figure::ChevronRight | Figure::QuoteMark => (size, size * 0.72),
+        Figure::ShieldBadge | Figure::LocationPin | Figure::Droplet | Figure::Flame => {
+            (size * 0.80, size)
+        }
+        Figure::Lightning | Figure::CursorHand => (size * 0.74, size),
+        Figure::ExclamationPop | Figure::QuestionPop => (size * 0.58, size),
         Figure::Line => (size, rule),
         Figure::Arrow => (size, (rule * 4.0).max(size * 0.18)),
+        Figure::ArrowLeft | Figure::DoubleArrow => (size, (rule * 4.0).max(size * 0.24)),
+        Figure::ArrowUp | Figure::ArrowDown => ((rule * 4.0).max(size * 0.24), size),
+        _ => (size, size),
     };
     let (left, top) = (cx - w / 2.0, cy - h / 2.0);
     let (right, bottom) = (left + w, top + h);
 
+    #[derive(Clone, Copy)]
+    enum PaintKind {
+        Winding,
+        EvenOdd,
+        Open,
+    }
+
     let mut path = PathBuilder::new();
-    let closed = match style.figure {
+    let mode = match style.figure {
         Figure::Square => {
             path.push_rect(
                 Rect::from_ltrb(left, top, right, bottom).ok_or(Error::Canvas(width, height))?,
             );
-            true
+            PaintKind::Winding
+        }
+        Figure::RoundedSquare => {
+            let rect =
+                Rect::from_ltrb(left, top, right, bottom).ok_or(Error::Canvas(width, height))?;
+            push_rounded_rect(&mut path, rect, size * 0.22);
+            PaintKind::Winding
         }
         Figure::Circle => {
             path.push_circle(cx, cy, size / 2.0);
-            true
+            PaintKind::Winding
+        }
+        Figure::Ring => {
+            path.push_circle(cx, cy, size / 2.0);
+            path.push_circle(cx, cy, size * 0.30);
+            PaintKind::EvenOdd
+        }
+        Figure::Pill => {
+            let rect =
+                Rect::from_ltrb(left, top, right, bottom).ok_or(Error::Canvas(width, height))?;
+            push_rounded_rect(&mut path, rect, h * 0.5);
+            PaintKind::Winding
         }
         Figure::Triangle => {
             path.move_to(cx, top);
             path.line_to(right, bottom);
             path.line_to(left, bottom);
             path.close();
-            true
+            PaintKind::Winding
+        }
+        Figure::Diamond => {
+            path.move_to(cx, top);
+            path.line_to(right, cy);
+            path.line_to(cx, bottom);
+            path.line_to(left, cy);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::Pentagon => {
+            push_regular_polygon(&mut path, cx, cy, size * 0.5, 5, -std::f32::consts::FRAC_PI_2);
+            PaintKind::Winding
+        }
+        Figure::Hexagon => {
+            push_regular_polygon(&mut path, cx, cy, size * 0.5, 6, -std::f32::consts::FRAC_PI_2);
+            PaintKind::Winding
+        }
+        Figure::Octagon => {
+            push_regular_polygon(&mut path, cx, cy, size * 0.5, 8, -std::f32::consts::PI / 8.0);
+            PaintKind::Winding
         }
         Figure::Parallelogram => {
             let lean = w * 0.2;
@@ -1770,7 +1926,7 @@ fn paint_shape(style: &ShapeStyle, width: u32, height: u32) -> Result<(Pixmap, B
             path.line_to(right - lean, bottom);
             path.line_to(left, bottom);
             path.close();
-            true
+            PaintKind::Winding
         }
         Figure::Trapezoid => {
             let inset = w * 0.2;
@@ -1779,17 +1935,83 @@ fn paint_shape(style: &ShapeStyle, width: u32, height: u32) -> Result<(Pixmap, B
             path.line_to(right, bottom);
             path.line_to(left, bottom);
             path.close();
-            true
+            PaintKind::Winding
+        }
+        Figure::StarFour => {
+            push_star_polygon(&mut path, cx, cy, size * 0.5, size * 0.16, 4);
+            PaintKind::Winding
+        }
+        Figure::StarFive => {
+            push_star_polygon(&mut path, cx, cy, size * 0.5, size * 0.20, 5);
+            PaintKind::Winding
+        }
+        Figure::StarSix => {
+            push_star_polygon(&mut path, cx, cy, size * 0.5, size * 0.25, 6);
+            PaintKind::Winding
+        }
+        Figure::StarEight => {
+            push_star_polygon(&mut path, cx, cy, size * 0.5, size * 0.27, 8);
+            PaintKind::Winding
+        }
+        Figure::BurstTwelve => {
+            push_star_polygon(&mut path, cx, cy, size * 0.5, size * 0.36, 12);
+            PaintKind::Winding
+        }
+        Figure::ScallopBadge => {
+            push_scallop_seal(&mut path, cx, cy, size * 0.48, 10);
+            PaintKind::Winding
+        }
+        Figure::ShieldBadge => {
+            path.move_to(cx, top);
+            path.line_to(right, top + h * 0.18);
+            path.line_to(right, top + h * 0.50);
+            path.cubic_to(right, top + h * 0.78, cx + w * 0.22, top + h * 0.92, cx, bottom);
+            path.cubic_to(cx - w * 0.22, top + h * 0.92, left, top + h * 0.78, left, top + h * 0.50);
+            path.line_to(left, top + h * 0.18);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::RibbonBanner => {
+            let notch = w * 0.14;
+            path.move_to(left, top);
+            path.line_to(right, top);
+            path.line_to(right - notch, cy);
+            path.line_to(right, bottom);
+            path.line_to(left, bottom);
+            path.line_to(left + notch, cy);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::TicketStub => {
+            let r = h * 0.22;
+            path.move_to(left, top);
+            path.line_to(right, top);
+            path.line_to(right, cy - r);
+            path.cubic_to(right - r * 1.3, cy - r, right - r * 1.3, cy + r, right, cy + r);
+            path.line_to(right, bottom);
+            path.line_to(left, bottom);
+            path.line_to(left, cy + r);
+            path.cubic_to(left + r * 1.3, cy + r, left + r * 1.3, cy - r, left, cy - r);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::Crown => {
+            path.move_to(left + w * 0.08, bottom);
+            path.line_to(left, top + h * 0.22);
+            path.line_to(left + w * 0.28, top + h * 0.56);
+            path.line_to(cx, top);
+            path.line_to(right - w * 0.28, top + h * 0.56);
+            path.line_to(right, top + h * 0.22);
+            path.line_to(right - w * 0.08, bottom);
+            path.close();
+            PaintKind::Winding
         }
         Figure::Line => {
             path.move_to(left + rule / 2.0, cy);
             path.line_to(right - rule / 2.0, cy);
-            false
+            PaintKind::Open
         }
         Figure::Arrow => {
-            // The head's arms are the box's half-height long, at 45°, so the
-            // head is as tall as the box says and the shaft stops short of
-            // the tip by what the stroke's round cap adds.
             let arm = h / 2.0;
             let tip = right - rule / 2.0;
             path.move_to(left + rule / 2.0, cy);
@@ -1797,7 +2019,504 @@ fn paint_shape(style: &ShapeStyle, width: u32, height: u32) -> Result<(Pixmap, B
             path.move_to(tip - arm, cy - arm);
             path.line_to(tip, cy);
             path.line_to(tip - arm, cy + arm);
-            false
+            PaintKind::Open
+        }
+        Figure::ArrowLeft => {
+            let arm = h / 2.0;
+            let tip = left + rule / 2.0;
+            path.move_to(right - rule / 2.0, cy);
+            path.line_to(tip, cy);
+            path.move_to(tip + arm, cy - arm);
+            path.line_to(tip, cy);
+            path.line_to(tip + arm, cy + arm);
+            PaintKind::Open
+        }
+        Figure::ArrowUp => {
+            let arm = w / 2.0;
+            let tip = top + rule / 2.0;
+            path.move_to(cx, bottom - rule / 2.0);
+            path.line_to(cx, tip);
+            path.move_to(cx - arm, tip + arm);
+            path.line_to(cx, tip);
+            path.line_to(cx + arm, tip + arm);
+            PaintKind::Open
+        }
+        Figure::ArrowDown => {
+            let arm = w / 2.0;
+            let tip = bottom - rule / 2.0;
+            path.move_to(cx, top + rule / 2.0);
+            path.line_to(cx, tip);
+            path.move_to(cx - arm, tip - arm);
+            path.line_to(cx, tip);
+            path.line_to(cx + arm, tip - arm);
+            PaintKind::Open
+        }
+        Figure::DoubleArrow => {
+            let arm = h / 2.0;
+            let l_tip = left + rule / 2.0;
+            let r_tip = right - rule / 2.0;
+            path.move_to(l_tip, cy);
+            path.line_to(r_tip, cy);
+            path.move_to(l_tip + arm, cy - arm);
+            path.line_to(l_tip, cy);
+            path.line_to(l_tip + arm, cy + arm);
+            path.move_to(r_tip - arm, cy - arm);
+            path.line_to(r_tip, cy);
+            path.line_to(r_tip - arm, cy + arm);
+            PaintKind::Open
+        }
+        Figure::BlockArrow => {
+            let shaft_h = h * 0.44;
+            let head_x = left + w * 0.56;
+            path.move_to(left, cy - shaft_h * 0.5);
+            path.line_to(head_x, cy - shaft_h * 0.5);
+            path.line_to(head_x, top);
+            path.line_to(right, cy);
+            path.line_to(head_x, bottom);
+            path.line_to(head_x, cy + shaft_h * 0.5);
+            path.line_to(left, cy + shaft_h * 0.5);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::ChevronRight => {
+            let arm = h * 0.44;
+            let x1 = cx - w * 0.06;
+            let x2 = cx + w * 0.34;
+            path.move_to(x1 - arm, cy - arm);
+            path.line_to(x1, cy);
+            path.line_to(x1 - arm, cy + arm);
+            path.move_to(x2 - arm, cy - arm);
+            path.line_to(x2, cy);
+            path.line_to(x2 - arm, cy + arm);
+            PaintKind::Open
+        }
+        Figure::CurvedArrow => {
+            let r_tip_x = right - w * 0.08;
+            let r_tip_y = top + h * 0.26;
+            path.move_to(left + w * 0.10, bottom - h * 0.14);
+            path.cubic_to(
+                left + w * 0.08,
+                top + h * 0.24,
+                cx,
+                top + h * 0.16,
+                r_tip_x,
+                r_tip_y,
+            );
+            let arm = size * 0.16;
+            path.move_to(r_tip_x - arm, r_tip_y - arm * 0.55);
+            path.line_to(r_tip_x, r_tip_y);
+            path.line_to(r_tip_x - arm * 0.55, r_tip_y + arm);
+            PaintKind::Open
+        }
+        Figure::CursorHand => {
+            path.move_to(left + w * 0.12, top);
+            path.line_to(right - w * 0.04, top + h * 0.56);
+            path.line_to(left + w * 0.52, top + h * 0.60);
+            path.line_to(left + w * 0.72, bottom - h * 0.06);
+            path.line_to(left + w * 0.52, bottom);
+            path.line_to(left + w * 0.34, top + h * 0.65);
+            path.line_to(left + w * 0.12, top + h * 0.82);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::SpeechBubble => {
+            let body_b = top + h * 0.76;
+            let r = w * 0.16;
+            let k = r * 0.5523;
+            path.move_to(left + r, top);
+            path.line_to(right - r, top);
+            path.cubic_to(right - r + k, top, right, top + r - k, right, top + r);
+            path.line_to(right, body_b - r);
+            path.cubic_to(right, body_b - r + k, right - r + k, body_b, right - r, body_b);
+            path.line_to(left + w * 0.42, body_b);
+            path.line_to(left + w * 0.18, bottom);
+            path.line_to(left + w * 0.24, body_b);
+            path.line_to(left + r, body_b);
+            path.cubic_to(left + r - k, body_b, left, body_b - r + k, left, body_b - r);
+            path.line_to(left, top + r);
+            path.cubic_to(left, top + r - k, left + r - k, top, left + r, top);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::SpeechOval => {
+            let rx = w * 0.50;
+            let ry = h * 0.40;
+            let ecy = top + ry;
+            let kx = rx * 0.5523;
+            let ky = ry * 0.5523;
+            path.move_to(cx, top);
+            path.cubic_to(cx + kx, top, right, ecy - ky, right, ecy);
+            path.cubic_to(right, ecy + ky, cx + kx, ecy + ry, cx, ecy + ry);
+            path.line_to(left + w * 0.36, ecy + ry * 0.96);
+            path.line_to(left + w * 0.14, bottom);
+            path.line_to(left + w * 0.22, ecy + ry * 0.72);
+            path.cubic_to(left + w * 0.06, ecy + ry * 0.46, left, ecy + ky * 0.5, left, ecy);
+            path.cubic_to(left, ecy - ky, cx - kx, top, cx, top);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::ThoughtCloud => {
+            push_cloud_body(&mut path, left, top, w, h * 0.74);
+            path.push_circle(left + w * 0.26, top + h * 0.84, size * 0.065);
+            path.push_circle(left + w * 0.14, top + h * 0.94, size * 0.042);
+            PaintKind::Winding
+        }
+        Figure::ShoutBurst => {
+            let spikes = [
+                (0.50, 0.00),
+                (0.62, 0.18),
+                (0.84, 0.06),
+                (0.78, 0.28),
+                (1.00, 0.32),
+                (0.84, 0.50),
+                (1.00, 0.70),
+                (0.78, 0.74),
+                (0.86, 0.96),
+                (0.62, 0.82),
+                (0.48, 1.00),
+                (0.36, 0.82),
+                (0.12, 0.96),
+                (0.22, 0.72),
+                (0.00, 0.66),
+                (0.16, 0.48),
+                (0.00, 0.28),
+                (0.22, 0.26),
+                (0.16, 0.06),
+                (0.38, 0.18),
+            ];
+            for (idx, &(fx, fy)) in spikes.iter().enumerate() {
+                let px = left + w * fx;
+                let py = top + h * fy;
+                if idx == 0 {
+                    path.move_to(px, py);
+                } else {
+                    path.line_to(px, py);
+                }
+            }
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::QuoteMark => {
+            for dx in [0.0_f32, w * 0.52] {
+                let ql = left + dx;
+                let qw = w * 0.40;
+                path.move_to(ql, top);
+                path.line_to(ql + qw, top);
+                path.line_to(ql + qw, top + h * 0.52);
+                path.line_to(ql + qw * 0.42, bottom);
+                path.line_to(ql + qw * 0.10, bottom);
+                path.line_to(ql + qw * 0.44, top + h * 0.52);
+                path.line_to(ql, top + h * 0.52);
+                path.close();
+            }
+            PaintKind::Winding
+        }
+        Figure::ExclamationPop => {
+            path.move_to(cx - w * 0.26, top);
+            path.line_to(cx + w * 0.26, top);
+            path.line_to(cx + w * 0.12, top + h * 0.66);
+            path.line_to(cx - w * 0.12, top + h * 0.66);
+            path.close();
+            path.push_circle(cx, bottom - h * 0.12, w * 0.20);
+            PaintKind::Winding
+        }
+        Figure::QuestionPop => {
+            let r = w * 0.36;
+            let qcy = top + r + h * 0.04;
+            path.move_to(cx - r, qcy);
+            path.cubic_to(cx - r, top, cx + r, top, cx + r, qcy);
+            path.cubic_to(cx + r, qcy + r * 0.72, cx, qcy + r * 0.80, cx, top + h * 0.66);
+            path.line_to(cx - w * 0.16, top + h * 0.66);
+            path.cubic_to(
+                cx - w * 0.16,
+                qcy + r * 0.50,
+                cx + r * 0.44,
+                qcy + r * 0.42,
+                cx + r * 0.44,
+                qcy,
+            );
+            path.cubic_to(
+                cx + r * 0.44,
+                top + h * 0.18,
+                cx - r * 0.44,
+                top + h * 0.18,
+                cx - r * 0.44,
+                qcy,
+            );
+            path.close();
+            path.push_circle(cx - w * 0.08, bottom - h * 0.11, w * 0.18);
+            PaintKind::Winding
+        }
+        Figure::TagLabel => {
+            path.move_to(left, top);
+            path.line_to(left + w * 0.52, top);
+            path.line_to(right, cy + h * 0.04);
+            path.line_to(cx + w * 0.04, bottom);
+            path.line_to(left, top + h * 0.52);
+            path.close();
+            path.push_circle(left + w * 0.24, top + h * 0.24, size * 0.075);
+            PaintKind::EvenOdd
+        }
+        Figure::Heart => {
+            push_heart(&mut path, cx, top, w, h);
+            PaintKind::Winding
+        }
+        Figure::HeartBroken => {
+            push_heart(&mut path, cx, top, w, h);
+            // Inner zigzag crack cutout
+            let cw = w * 0.055;
+            path.move_to(cx - cw, top + h * 0.16);
+            path.line_to(cx + cw, top + h * 0.16);
+            path.line_to(cx - cw * 0.6, top + h * 0.42);
+            path.line_to(cx + cw * 1.4, top + h * 0.58);
+            path.line_to(cx, top + h * 0.88);
+            path.line_to(cx - cw * 1.2, top + h * 0.58);
+            path.line_to(cx - cw * 2.2, top + h * 0.42);
+            path.close();
+            PaintKind::EvenOdd
+        }
+        Figure::Flame => {
+            path.move_to(cx + w * 0.04, top);
+            path.cubic_to(
+                right + w * 0.08,
+                top + h * 0.28,
+                right + w * 0.04,
+                top + h * 0.72,
+                cx,
+                bottom,
+            );
+            path.cubic_to(
+                left - w * 0.06,
+                top + h * 0.76,
+                left - w * 0.04,
+                top + h * 0.42,
+                left + w * 0.24,
+                top + h * 0.28,
+            );
+            path.cubic_to(
+                left + w * 0.18,
+                top + h * 0.46,
+                left + w * 0.32,
+                top + h * 0.52,
+                cx + w * 0.04,
+                top,
+            );
+            path.close();
+            // Inner flame core cutout
+            path.move_to(cx, top + h * 0.48);
+            path.cubic_to(
+                cx + w * 0.22,
+                top + h * 0.62,
+                cx + w * 0.18,
+                top + h * 0.84,
+                cx,
+                top + h * 0.90,
+            );
+            path.cubic_to(
+                cx - w * 0.18,
+                top + h * 0.84,
+                cx - w * 0.20,
+                top + h * 0.64,
+                cx,
+                top + h * 0.48,
+            );
+            path.close();
+            PaintKind::EvenOdd
+        }
+        Figure::Lightning => {
+            path.move_to(left + w * 0.58, top);
+            path.line_to(left + w * 0.06, top + h * 0.56);
+            path.line_to(left + w * 0.46, top + h * 0.56);
+            path.line_to(left + w * 0.32, bottom);
+            path.line_to(right - w * 0.04, top + h * 0.42);
+            path.line_to(left + w * 0.54, top + h * 0.42);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::Droplet => {
+            path.move_to(cx, top);
+            path.cubic_to(
+                right + w * 0.06,
+                top + h * 0.46,
+                right,
+                top + h * 0.82,
+                cx,
+                bottom,
+            );
+            path.cubic_to(
+                left,
+                top + h * 0.82,
+                left - w * 0.06,
+                top + h * 0.46,
+                cx,
+                top,
+            );
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::Cloud => {
+            push_cloud_body(&mut path, left, top, w, h);
+            PaintKind::Winding
+        }
+        Figure::CrescentMoon => {
+            let r = size * 0.48;
+            path.move_to(cx + r * 0.18, cy - r * 0.92);
+            path.cubic_to(
+                cx - r * 0.72,
+                cy - r * 0.88,
+                cx - r * 1.02,
+                cy + r * 0.18,
+                cx - r * 0.36,
+                cy + r * 0.78,
+            );
+            path.cubic_to(
+                cx + r * 0.18,
+                cy + r * 1.12,
+                cx + r * 0.84,
+                cy + r * 0.82,
+                cx + r * 0.96,
+                cy + r * 0.32,
+            );
+            path.cubic_to(
+                cx + r * 0.32,
+                cy + r * 0.52,
+                cx - r * 0.26,
+                cy + r * 0.12,
+                cx - r * 0.18,
+                cy - r * 0.46,
+            );
+            path.cubic_to(
+                cx - r * 0.12,
+                cy - r * 0.72,
+                cx + r * 0.02,
+                cy - r * 0.84,
+                cx + r * 0.18,
+                cy - r * 0.92,
+            );
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::Smiley => {
+            path.push_circle(cx, cy, size * 0.48);
+            path.push_circle(cx - size * 0.16, cy - size * 0.10, size * 0.055);
+            path.push_circle(cx + size * 0.16, cy - size * 0.10, size * 0.055);
+            // Happy crescent smile cutout
+            path.move_to(cx - size * 0.22, cy + size * 0.08);
+            path.cubic_to(
+                cx - size * 0.14,
+                cy + size * 0.30,
+                cx + size * 0.14,
+                cy + size * 0.30,
+                cx + size * 0.22,
+                cy + size * 0.08,
+            );
+            path.cubic_to(
+                cx + size * 0.12,
+                cy + size * 0.20,
+                cx - size * 0.12,
+                cy + size * 0.20,
+                cx - size * 0.22,
+                cy + size * 0.08,
+            );
+            path.close();
+            PaintKind::EvenOdd
+        }
+        Figure::PlayBadge => {
+            let rect =
+                Rect::from_ltrb(left, top, right, bottom).ok_or(Error::Canvas(width, height))?;
+            push_rounded_rect(&mut path, rect, h * 0.26);
+            let pw = w * 0.28;
+            let ph = h * 0.44;
+            path.move_to(cx - pw * 0.38, cy - ph * 0.5);
+            path.line_to(cx + pw * 0.62, cy);
+            path.line_to(cx - pw * 0.38, cy + ph * 0.5);
+            path.close();
+            PaintKind::EvenOdd
+        }
+        Figure::CheckBadge => {
+            path.push_circle(cx, cy, size * 0.48);
+            let t = size * 0.055;
+            path.move_to(cx - size * 0.22, cy + size * 0.02);
+            path.line_to(cx - size * 0.14, cy - size * 0.06);
+            path.line_to(cx - size * 0.04, cy + size * 0.05);
+            path.line_to(cx + size * 0.18, cy - size * 0.18);
+            path.line_to(cx + size * 0.26, cy - size * 0.10);
+            path.line_to(cx - size * 0.04, cy + size * 0.20 + t * 0.2);
+            path.close();
+            PaintKind::EvenOdd
+        }
+        Figure::CrossMark => {
+            let pad = size * 0.16;
+            path.move_to(left + pad, top + pad);
+            path.line_to(right - pad, bottom - pad);
+            path.move_to(right - pad, top + pad);
+            path.line_to(left + pad, bottom - pad);
+            PaintKind::Open
+        }
+        Figure::PlusMark => {
+            let pad = size * 0.12;
+            path.move_to(left + pad, cy);
+            path.line_to(right - pad, cy);
+            path.move_to(cx, top + pad);
+            path.line_to(cx, bottom - pad);
+            PaintKind::Open
+        }
+        Figure::LocationPin => {
+            let r = w * 0.5;
+            let pcy = top + r;
+            let k = r * 0.5523;
+            path.move_to(cx, top);
+            path.cubic_to(cx + k, top, right, pcy - k, right, pcy);
+            path.cubic_to(right, pcy + r * 0.55, cx + r * 0.32, top + h * 0.82, cx, bottom);
+            path.cubic_to(cx - r * 0.32, top + h * 0.82, left, pcy + r * 0.55, left, pcy);
+            path.cubic_to(left, pcy - k, cx - k, top, cx, top);
+            path.close();
+            path.push_circle(cx, pcy, r * 0.38);
+            PaintKind::EvenOdd
+        }
+        Figure::MusicNote => {
+            let r = size * 0.13;
+            let stem_w = size * 0.08;
+            let l_cx = left + w * 0.26;
+            let r_cx = right - w * 0.20;
+            let l_cy = bottom - r;
+            let r_cy = bottom - r * 1.45;
+            path.push_circle(l_cx, l_cy, r);
+            path.push_circle(r_cx, r_cy, r);
+            path.move_to(l_cx + r - stem_w, l_cy);
+            path.line_to(l_cx + r - stem_w, top + h * 0.18);
+            path.line_to(r_cx + r, top);
+            path.line_to(r_cx + r, r_cy);
+            path.line_to(r_cx + r - stem_w, r_cy);
+            path.line_to(r_cx + r - stem_w, top + h * 0.18);
+            path.line_to(l_cx + r, top + h * 0.34);
+            path.line_to(l_cx + r, l_cy);
+            path.close();
+            PaintKind::Winding
+        }
+        Figure::CornerFrame => {
+            let arm = size * 0.24;
+            let pad = rule * 0.5;
+            let (l, t, r, b) = (left + pad, top + pad, right - pad, bottom - pad);
+            path.move_to(l, t + arm);
+            path.line_to(l, t);
+            path.line_to(l + arm, t);
+            path.move_to(r - arm, t);
+            path.line_to(r, t);
+            path.line_to(r, t + arm);
+            path.move_to(r, b - arm);
+            path.line_to(r, b);
+            path.line_to(r - arm, b);
+            path.move_to(l + arm, b);
+            path.line_to(l, b);
+            path.line_to(l, b - arm);
+            PaintKind::Open
+        }
+        Figure::RecBadge => {
+            path.push_circle(cx, cy, size * 0.48);
+            path.push_circle(cx, cy, size * 0.34);
+            path.push_circle(cx, cy, size * 0.22);
+            PaintKind::EvenOdd
         }
     };
     let Some(path) = path.finish() else {
@@ -1819,39 +2538,49 @@ fn paint_shape(style: &ShapeStyle, width: u32, height: u32) -> Result<(Pixmap, B
 
     let fill = colour(&style.fill);
     let edge = colour(&style.stroke);
-    if closed {
-        if let Some(fill) = fill {
-            canvas.fill_path(
-                &path,
-                &stroke(fill),
-                FillRule::Winding,
-                Transform::identity(),
-                None,
-            );
+    let closed = !matches!(mode, PaintKind::Open);
+    match mode {
+        PaintKind::Winding | PaintKind::EvenOdd => {
+            let fill_rule = match mode {
+                PaintKind::EvenOdd => FillRule::EvenOdd,
+                _ => FillRule::Winding,
+            };
+            if let Some(fill) = fill {
+                canvas.fill_path(
+                    &path,
+                    &stroke(fill),
+                    fill_rule,
+                    Transform::identity(),
+                    None,
+                );
+            }
+            if rule > 0.0
+                && let Some(edge) = edge
+            {
+                canvas.stroke_path(
+                    &path,
+                    &stroke(edge),
+                    &line_style(rule),
+                    Transform::identity(),
+                    None,
+                );
+            }
         }
-        if rule > 0.0
-            && let Some(edge) = edge
-        {
-            canvas.stroke_path(
-                &path,
-                &stroke(edge),
-                &line_style(rule),
-                Transform::identity(),
-                None,
-            );
+        PaintKind::Open => {
+            if rule > 0.0
+                && let Some(ink) = edge.or(fill)
+            {
+                // A line or an arrow is all stroke, in the outline's colour when
+                // one is set, else the fill's.
+                canvas.stroke_path(
+                    &path,
+                    &stroke(ink),
+                    &line_style(rule),
+                    Transform::identity(),
+                    None,
+                );
+            }
         }
-    } else if rule > 0.0
-        && let Some(ink) = edge.or(fill)
-    {
-        // A line or an arrow is all stroke, in the outline's colour when
-        // one is set, else the fill's.
-        canvas.stroke_path(
-            &path,
-            &stroke(ink),
-            &line_style(rule),
-            Transform::identity(),
-            None,
-        );
     }
 
     // The box the monitor outlines: the figure, plus the outline that
@@ -1868,6 +2597,140 @@ fn paint_shape(style: &ShapeStyle, width: u32, height: u32) -> Result<(Pixmap, B
         0,
     );
     Ok((canvas, block))
+}
+
+fn push_regular_polygon(
+    path: &mut PathBuilder,
+    cx: f32,
+    cy: f32,
+    radius: f32,
+    sides: usize,
+    phase: f32,
+) {
+    let step = std::f32::consts::TAU / sides as f32;
+    for i in 0..sides {
+        let a = phase + i as f32 * step;
+        let (x, y) = (cx + radius * a.cos(), cy + radius * a.sin());
+        if i == 0 {
+            path.move_to(x, y);
+        } else {
+            path.line_to(x, y);
+        }
+    }
+    path.close();
+}
+
+fn push_star_polygon(
+    path: &mut PathBuilder,
+    cx: f32,
+    cy: f32,
+    outer: f32,
+    inner: f32,
+    points: usize,
+) {
+    let total = points * 2;
+    let step = std::f32::consts::PI / points as f32;
+    let start = -std::f32::consts::FRAC_PI_2;
+    for i in 0..total {
+        let r = if i % 2 == 0 { outer } else { inner };
+        let a = start + i as f32 * step;
+        let (x, y) = (cx + r * a.cos(), cy + r * a.sin());
+        if i == 0 {
+            path.move_to(x, y);
+        } else {
+            path.line_to(x, y);
+        }
+    }
+    path.close();
+}
+
+fn push_scallop_seal(path: &mut PathBuilder, cx: f32, cy: f32, radius: f32, lobes: usize) {
+    let step = std::f32::consts::TAU / lobes as f32;
+    let inner = radius * 0.80;
+    let outer = radius * 1.06;
+    for i in 0..lobes {
+        let a0 = i as f32 * step;
+        let a_mid = a0 + step * 0.5;
+        let a1 = a0 + step;
+        let (x0, y0) = (cx + inner * a0.cos(), cy + inner * a0.sin());
+        let (xm, ym) = (cx + outer * a_mid.cos(), cy + outer * a_mid.sin());
+        let (x1, y1) = (cx + inner * a1.cos(), cy + inner * a1.sin());
+        if i == 0 {
+            path.move_to(x0, y0);
+        }
+        path.quad_to(xm, ym, x1, y1);
+    }
+    path.close();
+}
+
+fn push_heart(path: &mut PathBuilder, cx: f32, top: f32, w: f32, h: f32) {
+    let hw = w * 0.5;
+    path.move_to(cx, top + h * 0.24);
+    path.cubic_to(
+        cx + hw * 0.20,
+        top - h * 0.04,
+        cx + hw * 1.08,
+        top - h * 0.02,
+        cx + hw,
+        top + h * 0.36,
+    );
+    path.cubic_to(
+        cx + hw * 0.94,
+        top + h * 0.68,
+        cx + hw * 0.34,
+        top + h * 0.84,
+        cx,
+        top + h,
+    );
+    path.cubic_to(
+        cx - hw * 0.34,
+        top + h * 0.84,
+        cx - hw * 0.94,
+        top + h * 0.68,
+        cx - hw,
+        top + h * 0.36,
+    );
+    path.cubic_to(
+        cx - hw * 1.08,
+        top - h * 0.02,
+        cx - hw * 0.20,
+        top - h * 0.04,
+        cx,
+        top + h * 0.24,
+    );
+    path.close();
+}
+
+fn push_cloud_body(path: &mut PathBuilder, left: f32, top: f32, w: f32, h: f32) {
+    let b = top + h;
+    path.move_to(left + w * 0.22, b);
+    path.cubic_to(left + w * 0.04, b, left, top + h * 0.78, left + w * 0.04, top + h * 0.60);
+    path.cubic_to(
+        left + w * 0.02,
+        top + h * 0.34,
+        left + w * 0.22,
+        top + h * 0.22,
+        left + w * 0.34,
+        top + h * 0.30,
+    );
+    path.cubic_to(
+        left + w * 0.40,
+        top + h * 0.02,
+        left + w * 0.72,
+        top + h * 0.02,
+        left + w * 0.76,
+        top + h * 0.34,
+    );
+    path.cubic_to(
+        left + w * 0.94,
+        top + h * 0.34,
+        left + w,
+        top + h * 0.58,
+        left + w * 0.94,
+        top + h * 0.78,
+    );
+    path.cubic_to(left + w * 0.92, b, left + w * 0.80, b, left + w * 0.76, b);
+    path.close();
 }
 
 #[cfg(test)]

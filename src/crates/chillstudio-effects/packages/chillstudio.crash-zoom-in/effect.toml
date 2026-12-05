@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.crash-zoom-in"
+name = "Crash Zoom"
+kind = "transition"
+category = "Zoom"
+order = 31
+description = "Hyper-fast crash zoom punch with radial streak energy."
+
+[[param]]
+key = "punch"
+label = "Punch"
+min = 20
+max = 100
+default = 75
+step = 1
+unit = "%"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "zoomin"

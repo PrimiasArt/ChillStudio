@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.kodak-gold-200"
+name = "Gold 200"
+kind = "filter"
+category = "Film"
+order = 71
+intensity = "amount"
+description = "Sunny golden-yellow 35mm consumer film warmth for nostalgic memories."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

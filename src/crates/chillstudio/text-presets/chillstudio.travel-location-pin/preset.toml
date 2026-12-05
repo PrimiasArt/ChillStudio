@@ -1,0 +1,18 @@
+id = "chillstudio.travel-location-pin"
+name = "Travel Stamp"
+language = "Latin"
+order = 37
+offsetY = -0.34
+sample = "HÀ NỘI"
+
+[style]
+content = "📍 HÀ NỘI • MÙA THU"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.048
+color = "#ffffff"
+background = "#1e293bd9"
+backgroundRadius = 0.024
+backgroundPaddingX = 0.026
+backgroundPaddingY = 0.01
+tracking = 0.006

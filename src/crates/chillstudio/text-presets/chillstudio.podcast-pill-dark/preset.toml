@@ -1,0 +1,18 @@
+id = "chillstudio.podcast-pill-dark"
+name = "Podcast Pill Dark"
+language = "Latin"
+order = 9
+offsetY = 0.3
+sample = "Talk"
+
+[style]
+content = "Câu chuyện chưa từng kể"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.056
+color = "#ffffff"
+background = "#111827e6"
+backgroundRadius = 0.028
+backgroundPaddingX = 0.032
+backgroundPaddingY = 0.014
+shadow = true

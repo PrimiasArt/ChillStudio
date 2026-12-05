@@ -1,0 +1,15 @@
+id = "chillstudio.electric-violet"
+name = "Electric Violet"
+language = "Latin"
+order = 20
+sample = "VIBE"
+
+[style]
+content = "CHILL CÙNG NHỊP BEAT"
+fontFamily = "Hanken Grotesk"
+fontWeight = 800
+fontSize = 0.084
+color = "#e9d5ff"
+strokeColor = "#6b21a8"
+strokeWidth = 0.016
+shadow = true

@@ -1,0 +1,15 @@
+id = "chillstudio.acid-lime-pop"
+name = "Acid Lime"
+language = "Latin"
+order = 19
+sample = "ACID"
+
+[style]
+content = "BÙNG NỔ NĂNG LƯỢNG"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.088
+color = "#bef264"
+strokeColor = "#1a2e05"
+strokeWidth = 0.016
+shadow = true

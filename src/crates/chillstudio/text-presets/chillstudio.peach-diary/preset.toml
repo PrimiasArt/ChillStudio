@@ -1,0 +1,18 @@
+id = "chillstudio.peach-diary"
+name = "Peach Diary"
+language = "Latin"
+order = 36
+offsetY = 0.3
+sample = "Sweet"
+
+[style]
+content = "Góc nhỏ dịu dàng hôm nay"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.054
+color = "#7c2d12"
+background = "#ffedd5f2"
+backgroundRadius = 0.028
+backgroundPaddingX = 0.03
+backgroundPaddingY = 0.012
+shadow = true

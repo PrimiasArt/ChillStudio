@@ -1,0 +1,15 @@
+id = "chillstudio.wedding-ivory"
+name = "Wedding Ivory"
+language = "Latin"
+order = 49
+sample = "A & B"
+
+[style]
+content = "SAVE THE DATE"
+fontFamily = "Hanken Grotesk"
+fontWeight = 500
+italic = true
+fontSize = 0.074
+color = "#fffbeb"
+tracking = 0.024
+shadow = true

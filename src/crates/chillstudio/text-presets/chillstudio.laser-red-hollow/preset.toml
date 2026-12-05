@@ -1,0 +1,16 @@
+id = "chillstudio.laser-red-hollow"
+name = "Laser Crimson"
+language = "Latin"
+order = 22
+sample = "RED"
+
+[style]
+content = "CẢNH BÁO ĐỎ"
+fontFamily = "Hanken Grotesk"
+fontWeight = 900
+fontSize = 0.096
+color = "#fca5a5"
+strokeColor = "#dc2626"
+strokeWidth = 0.016
+shadow = true
+tracking = 0.01

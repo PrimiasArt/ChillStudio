@@ -1,0 +1,14 @@
+id = "chillstudio.luxury-champagne"
+name = "Luxury Gold"
+language = "Latin"
+order = 46
+sample = "LUXE"
+
+[style]
+content = "COLLECTION 2026"
+fontFamily = "Hanken Grotesk"
+fontWeight = 500
+fontSize = 0.068
+color = "#fde68a"
+tracking = 0.028
+shadow = true

@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.nine-grid"
+name = "Nine 3x3 Wall"
+kind = "effect"
+category = "Split"
+order = 34
+intensity = "zoom"
+description = "Repeats the clip across an energetic 3x3 pop-art multi-screen grid."
+
+[[param]]
+key = "zoom"
+label = "Tile Zoom"
+min = 80
+max = 150
+default = 100
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

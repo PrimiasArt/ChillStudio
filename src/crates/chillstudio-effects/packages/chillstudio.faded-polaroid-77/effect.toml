@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.faded-polaroid-77"
+name = "Instant 1977"
+kind = "filter"
+category = "Retro"
+order = 115
+intensity = "amount"
+description = "Warm ivory instant-film border chemistry with faded teal shadows."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

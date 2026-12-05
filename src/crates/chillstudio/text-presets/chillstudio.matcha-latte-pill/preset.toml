@@ -1,0 +1,18 @@
+id = "chillstudio.matcha-latte-pill"
+name = "Matcha Vlog"
+language = "Latin"
+order = 34
+offsetY = 0.3
+sample = "Vlog"
+
+[style]
+content = "Nhật ký cuối tuần xanh mát"
+fontFamily = "Hanken Grotesk"
+fontWeight = 700
+fontSize = 0.052
+color = "#14532d"
+background = "#dcfce7f2"
+backgroundRadius = 0.026
+backgroundPaddingX = 0.03
+backgroundPaddingY = 0.012
+shadow = true

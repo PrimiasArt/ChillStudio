@@ -1,0 +1,32 @@
+format = 2
+
+[effect]
+id = "chillstudio.cinestill-800t"
+name = "CineStill 800T"
+kind = "filter"
+category = "Film"
+order = 73
+intensity = "amount"
+description = "Tungsten motion-picture stock with cool nocturnal shadows and warm halation."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 80
+step = 1
+unit = "%"
+
+[[param]]
+key = "contrast"
+label = "Contrast"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

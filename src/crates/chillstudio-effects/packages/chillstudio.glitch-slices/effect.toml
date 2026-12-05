@@ -1,0 +1,22 @@
+format = 2
+
+[effect]
+id = "chillstudio.glitch-slices"
+name = "Cyber Slice Glitch"
+kind = "effect"
+category = "Glitch"
+order = 44
+intensity = "chaos"
+description = "Horizontal digital slice tears jumping intermittently across the frame."
+
+[[param]]
+key = "chaos"
+label = "Glitch"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
