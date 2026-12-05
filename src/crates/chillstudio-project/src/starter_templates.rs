@@ -356,12 +356,7 @@ pub fn build_starter_template(
         });
     }
 
-    let (filter_id, filter_name, shape_opt, titles): (
-        &str,
-        &str,
-        Option<(ShapeKind, &str, f64)>,
-        Vec<TitleSpec>,
-    ) = match template_id {
+    let (filter_id, filter_name, shape_opt, titles) = match template_id {
         "tiktok-hormozi-hook" => (
             "chillstudio.kodak-portra-400",
             "Portra 400",

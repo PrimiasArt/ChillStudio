@@ -7823,7 +7823,7 @@ impl Studio {
         }
         let item = match probed {
             Some(summary) => summary.to_new_media(),
-            None => chillstudio_project::NewMedia {
+            None => chillstudio_project::commands::NewMedia {
                 path: info.path.clone(),
                 name: info.name.clone(),
                 duration: None,
