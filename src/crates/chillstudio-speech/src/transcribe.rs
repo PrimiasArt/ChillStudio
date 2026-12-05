@@ -530,7 +530,7 @@ fn merge_bpe_word_bytes(tokens: &[(Vec<u8>, f64, f64)]) -> Vec<WordTiming> {
         }
         let text = String::from_utf8_lossy(buf).trim().to_owned();
         buf.clear();
-        if !text.is_empty() && !(text.starts_with('[') && text.ends_with(']')) {
+        if !(text.is_empty() || text.starts_with('[') && text.ends_with(']')) {
             out.push(WordTiming {
                 start: w_start,
                 end: w_end.max(w_start + 0.02),
