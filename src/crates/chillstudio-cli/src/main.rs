@@ -124,6 +124,14 @@ enum Command {
         /// A package folder, or a folder of package folders.
         path: PathBuf,
     },
+
+    /// Build a complete, ready-to-edit `.chillstudio` project folder from a
+    /// declarative JSON scene manifest (scenes, voiceovers, ducked BGM, and
+    /// TikTok captions — bridging Chill Automation into Chill Studio).
+    FromManifest {
+        /// Path to the JSON scene manifest file.
+        manifest: PathBuf,
+    },
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -154,7 +162,28 @@ fn main() -> Result<(), Box<dyn Error>> {
             height,
         } => preview(&input, &output, &effect, width, height),
         Command::Check { path } => check(&path),
+        Command::FromManifest { manifest } => from_manifest(&manifest),
     }
+}
+
+/// Builds a `.chillstudio` project folder from a JSON scene manifest file and
+/// prints the resulting project folder path and timeline summary.
+fn from_manifest(manifest_path: &Path) -> Result<(), Box<dyn Error>> {
+    let raw = std::fs::read_to_string(manifest_path)
+        .map_err(|e| format!("could not read {}: {e}", manifest_path.display()))?;
+    let spec: chillstudio_host::copilot::AutomationManifest = serde_json::from_str(&raw)
+        .map_err(|e| format!("invalid JSON manifest {}: {e}", manifest_path.display()))?;
+    let (info, session) = chillstudio_host::copilot::build_project_from_manifest(&spec)?;
+    let tl = session.project().active();
+    println!(
+        "{} ({}x{}, {:.2}s, {} clips)",
+        info.path,
+        tl.video.width,
+        tl.video.height,
+        tl.duration(),
+        tl.clips.len()
+    );
+    Ok(())
 }
 
 /// The stdin transport. Every line in is one call; every line out is one

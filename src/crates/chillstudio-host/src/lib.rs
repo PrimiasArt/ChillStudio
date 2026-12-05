@@ -21,6 +21,7 @@
 pub mod brush;
 pub mod cards;
 pub mod consolidate;
+pub mod copilot;
 pub mod crash;
 pub mod cutout;
 pub mod dirs;
@@ -37,6 +38,7 @@ pub mod preview;
 pub mod projects;
 pub mod proxy;
 pub mod record;
+pub mod reframe;
 pub mod reverse;
 pub mod session;
 pub mod templates;

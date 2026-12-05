@@ -250,15 +250,110 @@ pub enum Request {
     },
 
     /// Parses and applies a natural-language Vietnamese or English NKI AI
-    /// Copilot command (`SmartReframe`, `SetSpeedAll`, `RemoveGaps`,
-    /// `AddWordCaptions`) as an undoable batch on the active timeline.
+    /// Copilot instruction (compound offline rules or Gemini Interactions API
+    /// when `api_key` / `GEMINI_API_KEY` is configured) as an undoable edit.
     #[serde(rename = "copilot.run")]
     CopilotRun {
         /// The project folder.
         path: String,
-        /// Natural language instruction (e.g. `"chuyển sang khung dọc 9:16"`,
+        /// Natural language instruction (e.g. `"chuyển sang khung dọc 9:16 rồi lọc ồn"`,
         /// `"tăng tốc 1.5x"`, `"[tiktok] Xin chào Chill Studio"`).
         prompt: String,
+        /// Optional Gemini API key override; falls back to `GEMINI_API_KEY` or
+        /// `CHILLSTUDIO_AI_KEY` environment variables.
+        #[serde(default)]
+        api_key: Option<String>,
+    },
+
+    /// Applies Descript-style text-based video cuts and/or spoken filler-word
+    /// removal (`"ừm"`, `"ờ"`, `"um"`, `"uh"`) to `clip_id` as one undoable edit.
+    #[serde(rename = "transcript.edit")]
+    TranscriptEdit {
+        /// The project folder.
+        path: String,
+        /// Target clip on the active timeline.
+        clip_id: String,
+        /// Timed words in clip-local source seconds.
+        words: Vec<chillstudio_project::smart::TranscriptWord>,
+        /// Edited transcript text; omitted words/phrases are ripple-cut out.
+        #[serde(default)]
+        edited_text: Option<String>,
+        /// When true, also removes detected vocal filler words.
+        #[serde(default)]
+        remove_fillers: bool,
+        /// When true with `remove_fillers`, also cuts two-word crutches.
+        #[serde(default)]
+        aggressive_fillers: bool,
+    },
+
+    /// Reframes the active timeline to `(width, height)` (defaulting to
+    /// `1080 × 1920` 9:16 vertical) and tracks speakers across visual clips
+    /// using the compiled-in person segmentation model, setting smooth
+    /// `OffsetX` keyframes so subjects stay centered without black bars.
+    #[serde(rename = "reframe.smart")]
+    ReframeSmart {
+        /// The project folder.
+        path: String,
+        /// Target frame width in pixels (`1080` when absent).
+        #[serde(default)]
+        width: Option<u32>,
+        /// Target frame height in pixels (`1920` when absent).
+        #[serde(default)]
+        height: Option<u32>,
+        /// Whether to run AI person-tracking keyframes (`true` when absent).
+        #[serde(default)]
+        track_speaker: Option<bool>,
+    },
+
+    /// Extracts up to `count` viral highlight segments from `media_id` (or the
+    /// longest video in the bin) and creates vertical `1080 × 1920` Shorts
+    /// timelines complete with speaker tracking and TikTok captions.
+    #[serde(rename = "shorts.generate")]
+    ShortsGenerate {
+        /// The project folder.
+        path: String,
+        /// Optional media item ID; defaults to the longest video in the bin.
+        #[serde(default)]
+        media_id: Option<String>,
+        /// Number of Shorts to create (`3` when absent).
+        #[serde(default)]
+        count: Option<usize>,
+        /// Maximum seconds per Short (`45.0` when absent).
+        #[serde(default)]
+        max_duration: Option<f64>,
+        /// Optional timed transcript words for hook scoring & TikTok captions.
+        #[serde(default)]
+        words: Vec<chillstudio_project::smart::TranscriptWord>,
+    },
+
+    /// Applies 1-Click Studio Voice Cleanup (`chillstudio.denoise` +
+    /// `chillstudio.enhance-voice` + `chillstudio.loudness` at `-16.0` LUFS)
+    /// to `clip_id` (or every audible clip on the active timeline).
+    #[serde(rename = "voice.clean")]
+    VoiceClean {
+        /// The project folder.
+        path: String,
+        /// Optional clip ID; `None` upgrades all audible clips on the timeline.
+        #[serde(default)]
+        clip_id: Option<String>,
+    },
+
+    /// Detects musical beats on an audio asset in the bin and places/trims all
+    /// visual B-roll assets onto consecutive beat bars in one undoable gesture.
+    #[serde(rename = "montage.beat")]
+    MontageBeat {
+        /// The project folder.
+        path: String,
+    },
+
+    /// Creates and opens a ready-to-edit `.chillstudio` project folder from a
+    /// declarative multi-scene manifest (scenes, voiceovers, ducked BGM, and
+    /// TikTok captions — direct bridge from Chill Automation).
+    #[serde(rename = "project.fromManifest")]
+    ProjectFromManifest {
+        /// Declarative scene manifest specification.
+        #[serde(flatten)]
+        manifest: chillstudio_host::copilot::AutomationManifest,
     },
 }
 

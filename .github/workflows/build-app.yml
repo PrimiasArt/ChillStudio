@@ -258,12 +258,12 @@ jobs:
         run: |
           set -euo pipefail
           stem="onnxruntime-linux-${{ matrix.ort }}-$ORT_VERSION"
-          scripts/ci/fetch.sh "onnxruntime-linux-${{ matrix.ort }}" onnxruntime.tgz
-          tar -xzf onnxruntime.tgz
-          test -f "$stem/lib/libonnxruntime.so.$ORT_VERSION"
-          # The tarball carries the soname and the full version; the linker
-          # asks for the bare name.
-          ln -sf "libonnxruntime.so.$ORT_VERSION" "$stem/lib/libonnxruntime.so"
+          rid=$( [ "${{ matrix.ort }}" = "aarch64" ] && echo "linux-arm64" || echo "linux-x64" )
+          scripts/ci/fetch.sh "onnxruntime-$ORT_VERSION" onnxruntime.zip
+          mkdir -p "$stem/lib"
+          unzip -q -j onnxruntime.zip "runtimes/$rid/native/*" -d "$stem/lib"
+          mv "$stem/lib/libonnxruntime.so" "$stem/lib/libonnxruntime.so.1"
+          ln -sf "libonnxruntime.so.1" "$stem/lib/libonnxruntime.so"
           {
             echo "ORT_LIB_LOCATION=$PWD/$stem/lib"
             echo "ORT_PREFER_DYNAMIC_LINK=1"
@@ -301,9 +301,10 @@ jobs:
         run: |
           set -euo pipefail
           stem="onnxruntime-osx-x86_64-$ORT_INTEL_MAC_VERSION"
-          scripts/ci/fetch.sh onnxruntime-osx-x86_64 onnxruntime.tgz
-          tar -xzf onnxruntime.tgz
-          test -f "$stem/lib/libonnxruntime.$ORT_INTEL_MAC_VERSION.dylib"
+          scripts/ci/fetch.sh "onnxruntime-$ORT_INTEL_MAC_VERSION" onnxruntime.zip
+          mkdir -p "$stem/lib"
+          unzip -q -j onnxruntime.zip "runtimes/osx-x64/native/libonnxruntime.dylib" -d "$stem/lib"
+          mv "$stem/lib/libonnxruntime.dylib" "$stem/lib/libonnxruntime.$ORT_INTEL_MAC_VERSION.dylib"
           ln -sf "libonnxruntime.$ORT_INTEL_MAC_VERSION.dylib" "$stem/lib/libonnxruntime.dylib"
           {
             echo "ORT_LIB_LOCATION=$PWD/$stem/lib"
@@ -421,10 +422,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          & "$env:ProgramFiles\Git\bin\bash.exe" scripts/ci/fetch.sh "onnxruntime-${{ matrix.ort }}" onnxruntime.zip
+          & "$env:ProgramFiles\Git\bin\bash.exe" scripts/ci/fetch.sh "onnxruntime-$env:ORT_VERSION" onnxruntime.zip
           if ($LASTEXITCODE -ne 0) { throw "the ONNX Runtime download failed" }
-          Expand-Archive onnxruntime.zip -DestinationPath .
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          if (Test-Path ort-nupkg) { Remove-Item -Recurse -Force ort-nupkg }
+          [System.IO.Compression.ZipFile]::ExtractToDirectory("$PWD\onnxruntime.zip", "$PWD\ort-nupkg")
           $dir = "$PWD\onnxruntime-${{ matrix.ort }}-$env:ORT_VERSION"
+          New-Item -ItemType Directory -Force "$dir\lib" | Out-Null
+          Copy-Item "ort-nupkg\runtimes\${{ matrix.ort }}\native\*" "$dir\lib"
           if (-not (Test-Path "$dir\lib\onnxruntime.lib")) { throw "$dir\lib\onnxruntime.lib is not there" }
           if (-not (Test-Path "$dir\lib\onnxruntime.dll")) { throw "$dir\lib\onnxruntime.dll is not there" }
           "ORT_LIB_LOCATION=$dir\lib" | Out-File -FilePath $env:GITHUB_ENV -Append

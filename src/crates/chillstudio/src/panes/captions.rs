@@ -67,7 +67,9 @@ pub enum CaptionsMsg {
 /// need it: where it starts on the timeline and how fast it plays.
 #[derive(Clone, Debug)]
 struct Subject {
+    clip_id: String,
     start: f64,
+    duration: f64,
     speed: f64,
     /// The look chosen when the run began.
     look: (f64, f64),
@@ -75,6 +77,19 @@ struct Subject {
     /// the sound in: what the run's timing is kept by.
     model: String,
     windows: f32,
+    /// Post-transcription action when Whisper was invoked for filler removal
+    /// or Descript-style editable transcript loading rather than plain captions.
+    voice_intent: VoiceIntent,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum VoiceIntent {
+    #[default]
+    Captions,
+    RemoveFillers {
+        aggressive: bool,
+    },
+    LoadEditableTranscript,
 }
 
 /// Seconds whisper takes over one thirty-second window, per megabyte of
@@ -113,6 +128,9 @@ pub struct CaptionsPane {
     run_id: u64,
     /// How long each model took this session, for the next run's bar.
     timings: Timings,
+    /// Word-level transcript from the most recent Whisper run `(clip_id, words)`,
+    /// enabling instant Descript-style text editing and filler removal.
+    last_transcript: Option<(String, Vec<chillstudio_project::smart::TranscriptWord>)>,
 }
 
 impl CaptionsPane {
@@ -137,6 +155,18 @@ impl CaptionsPane {
                         .is_some_and(|id| sources.iter().any(|s| &s.id == id))
                 {
                     self.clip = sources.first().map(|source| source.id.clone());
+                } else if !on
+                    && self.text.trim().is_empty()
+                    && let Some((cached_id, words)) = &self.last_transcript
+                    && self.clip.as_deref() == Some(cached_id.as_str())
+                    && !words.is_empty()
+                {
+                    // Pre-seed the script box with `[edit] <transcript>` so
+                    // deleting words/sentences cuts the video directly!
+                    self.text = format!(
+                        "[edit] {}",
+                        chillstudio_project::smart::format_editable_transcript(words)
+                    );
                 }
             }
             CaptionsMsg::SourceChanged(index) => {
@@ -187,6 +217,44 @@ impl CaptionsPane {
                         let Some(subject) = subject else {
                             return;
                         };
+                        let transcript_words = collect_transcript_words(&segments);
+                        self.last_transcript =
+                            Some((subject.clip_id.clone(), transcript_words.clone()));
+
+                        match subject.voice_intent {
+                            VoiceIntent::LoadEditableTranscript => {
+                                self.from_voice = false;
+                                self.text = format!(
+                                    "[edit] {}",
+                                    chillstudio_project::smart::format_editable_transcript(
+                                        &transcript_words
+                                    )
+                                );
+                                return;
+                            }
+                            VoiceIntent::RemoveFillers { aggressive } => {
+                                let commands = chillstudio_project::smart::remove_filler_commands(
+                                    &subject.clip_id,
+                                    subject.start,
+                                    subject.duration,
+                                    subject.speed,
+                                    &transcript_words,
+                                    aggressive,
+                                );
+                                let count = commands.len();
+                                self.open = false;
+                                if count == 0 {
+                                    studio.notify(&t("captions.nothingSaidClip"), true);
+                                } else {
+                                    studio.apply(Command::Batch { commands });
+                                    studio
+                                        .notify(&tf("captions.addedCaptions", &[&count]), false);
+                                }
+                                return;
+                            }
+                            VoiceIntent::Captions => {}
+                        }
+
                         let look = subject.look;
                         let base = studio.prefs.title_style.clone();
                         let lower_hint = self.text.to_lowercase();
@@ -265,6 +333,7 @@ impl CaptionsPane {
             size: 1,
             run_id: self.run_id,
             timings: std::mem::take(&mut self.timings),
+            last_transcript: std::mem::take(&mut self.last_transcript),
             ..CaptionsPane::default()
         };
     }
@@ -282,13 +351,32 @@ impl CaptionsPane {
     /// Cut command.
     fn run_script(&mut self, studio: &mut Studio) {
         let trimmed = self.text.trim();
-        if (trimmed.starts_with('/')
-            || trimmed.to_lowercase().starts_with("[tiktok]")
-            || trimmed.to_lowercase().starts_with("[word]"))
-            && let Some(action) = chillstudio_project::smart::parse_copilot_prompt(trimmed)
+        let lower_trim = trimmed.to_lowercase();
+        if trimmed.starts_with('/')
+            || lower_trim.starts_with("[tiktok]")
+            || lower_trim.starts_with("[word]")
+            || lower_trim.starts_with("[edit]")
         {
-            self.run_copilot_action(studio, action);
-            return;
+            let actions = chillstudio_project::smart::parse_copilot_actions(trimmed);
+            if !actions.is_empty() {
+                for action in actions {
+                    self.run_copilot_action(studio, action);
+                }
+                return;
+            }
+            if trimmed.starts_with('/') && chillstudio_host::copilot::has_ai_key(None) {
+                let prompt = trimmed.trim_start_matches('/').trim();
+                match chillstudio_host::copilot::plan_with_gemini(studio.project(), prompt, None) {
+                    Ok(commands) => {
+                        let count = commands.len();
+                        self.open = false;
+                        studio.apply(Command::Batch { commands });
+                        studio.notify(&tf("captions.addedCaptions", &[&count]), false);
+                    }
+                    Err(err) => self.message = err,
+                }
+                return;
+            }
         }
         let lines = script_captions(&self.text);
         if lines.is_empty() {
@@ -325,6 +413,15 @@ impl CaptionsPane {
             find_silent_spans, remove_silence_commands,
         };
         let commands = match &action {
+            CopilotAction::SmartReframe { width, height } => {
+                let tracks = chillstudio_host::reframe::track_project_speakers(studio.project());
+                chillstudio_project::smart::tracked_reframe_commands(
+                    studio.project(),
+                    *width,
+                    *height,
+                    &tracks,
+                )
+            }
             CopilotAction::RemoveSilence {
                 threshold_db,
                 min_silence_secs,
@@ -403,6 +500,155 @@ impl CaptionsPane {
                     &beats,
                 )
             }
+            CopilotAction::RemoveFillers { aggressive } => {
+                let target_id = self
+                    .clip
+                    .clone()
+                    .or_else(|| sources(studio).first().map(|s| s.id.clone()));
+                let Some(clip) = target_id.and_then(|id| studio.clip(&id).cloned()) else {
+                    self.message = t("captions.clipNoLongerTimeline");
+                    return;
+                };
+                if let Some((cached_id, words)) = &self.last_transcript
+                    && cached_id == &clip.id
+                    && !words.is_empty()
+                {
+                    chillstudio_project::smart::remove_filler_commands(
+                        &clip.id,
+                        clip.start,
+                        clip.duration,
+                        clip.speed,
+                        words,
+                        *aggressive,
+                    )
+                } else {
+                    self.clip = Some(clip.id);
+                    self.run_sound_with_intent(
+                        studio,
+                        VoiceIntent::RemoveFillers {
+                            aggressive: *aggressive,
+                        },
+                    );
+                    return;
+                }
+            }
+            CopilotAction::TranscriptCut { edited_text } => {
+                let target_id = self
+                    .clip
+                    .clone()
+                    .or_else(|| sources(studio).first().map(|s| s.id.clone()));
+                let Some(clip) = target_id.and_then(|id| studio.clip(&id).cloned()) else {
+                    self.message = t("captions.clipNoLongerTimeline");
+                    return;
+                };
+                if edited_text.trim().is_empty() {
+                    if let Some((cached_id, words)) = &self.last_transcript
+                        && cached_id == &clip.id
+                        && !words.is_empty()
+                    {
+                        self.from_voice = false;
+                        self.text = format!(
+                            "[edit] {}",
+                            chillstudio_project::smart::format_editable_transcript(words)
+                        );
+                    } else {
+                        self.clip = Some(clip.id);
+                        self.run_sound_with_intent(studio, VoiceIntent::LoadEditableTranscript);
+                    }
+                    return;
+                }
+                let Some((cached_id, words)) = &self.last_transcript else {
+                    self.clip = Some(clip.id);
+                    self.run_sound_with_intent(studio, VoiceIntent::LoadEditableTranscript);
+                    return;
+                };
+                if cached_id != &clip.id || words.is_empty() {
+                    self.clip = Some(clip.id);
+                    self.run_sound_with_intent(studio, VoiceIntent::LoadEditableTranscript);
+                    return;
+                }
+                chillstudio_project::smart::transcript_edit_commands(
+                    &clip.id,
+                    clip.start,
+                    clip.duration,
+                    clip.speed,
+                    words,
+                    edited_text,
+                )
+            }
+            CopilotAction::AutoShorts {
+                count,
+                max_duration,
+            } => {
+                let target_media = self
+                    .clip
+                    .as_ref()
+                    .and_then(|id| studio.clip(id))
+                    .map(|c| c.media_id.clone());
+                let cached_words = self
+                    .last_transcript
+                    .as_ref()
+                    .map(|(_, w)| w.clone())
+                    .unwrap_or_default();
+                let result = match studio.session.as_mut() {
+                    Some(session) => chillstudio_host::reframe::generate_shorts(
+                        session,
+                        target_media.as_deref(),
+                        *count,
+                        *max_duration,
+                        &cached_words,
+                    ),
+                    None => Err("no open project session".to_owned()),
+                };
+                match result {
+                    Ok(created_tls) => {
+                        let created_count = created_tls.len();
+                        self.open = false;
+                        if let Some(first_tl) = created_tls.into_iter().next() {
+                            studio.apply(Command::SelectTimeline {
+                                timeline_id: first_tl,
+                            });
+                        }
+                        studio.notify(&tf("captions.addedCaptions", &[&created_count]), false);
+                    }
+                    Err(err) => self.message = err,
+                }
+                return;
+            }
+            CopilotAction::StudioVoice { clip_id } => {
+                let chosen = clip_id
+                    .as_deref()
+                    .or(self.clip.as_deref())
+                    .filter(|id| studio.clip(id).is_some());
+                let cmds = chillstudio_project::smart::studio_voice_cleanup_commands(
+                    studio.project(),
+                    chosen,
+                );
+                if cmds.is_empty() && chosen.is_some() {
+                    chillstudio_project::smart::studio_voice_cleanup_commands(
+                        studio.project(),
+                        None,
+                    )
+                } else {
+                    cmds
+                }
+            }
+            CopilotAction::BeatMontage => {
+                let result = match studio.session.as_mut() {
+                    Some(session) => chillstudio_host::copilot::run_beat_montage(session),
+                    None => Err("no open project session".to_owned()),
+                };
+                match result {
+                    Ok(placed) => {
+                        self.open = false;
+                        let tl_id = studio.project().active_timeline_id.clone();
+                        studio.apply(Command::SelectTimeline { timeline_id: tl_id });
+                        studio.notify(&tf("captions.addedCaptions", &[&placed]), false);
+                    }
+                    Err(err) => self.message = err,
+                }
+                return;
+            }
             other => copilot_timeline_commands(studio.project(), other, f64::from(studio.playhead)),
         };
 
@@ -419,6 +665,10 @@ impl CaptionsPane {
     /// The sheet's clip through the transcriber on a worker, reporting into
     /// the sheet as it goes.
     fn run_sound(&mut self, studio: &mut Studio) {
+        self.run_sound_with_intent(studio, VoiceIntent::Captions);
+    }
+
+    fn run_sound_with_intent(&mut self, studio: &mut Studio, voice_intent: VoiceIntent) {
         let Some(clip) = self.clip.as_ref().and_then(|id| studio.clip(id)).cloned() else {
             self.message = t("captions.clipNoLongerTimeline");
             return;
@@ -464,11 +714,14 @@ impl CaptionsPane {
             (Stage::Working, windows * per_window),
         ]);
         self.subject = Some(Subject {
+            clip_id: clip.id.clone(),
             start: clip.start,
+            duration: clip.duration,
             speed: clip.speed,
             look: self.look(),
             model,
             windows,
+            voice_intent,
         });
         self.running = true;
         self.message.clear();
@@ -702,6 +955,33 @@ fn wrap_caption(sentence: &str) -> Vec<String> {
         lines.push(line);
     }
     lines
+}
+
+/// Flattens Whisper segments into word-level [`chillstudio_project::smart::TranscriptWord`]s,
+/// preferring Whisper's token timestamps and subdividing proportionally when a
+/// segment carries none.
+fn collect_transcript_words(
+    segments: &[Segment],
+) -> Vec<chillstudio_project::smart::TranscriptWord> {
+    let mut out = Vec::new();
+    for seg in segments {
+        if !seg.words.is_empty() {
+            for w in &seg.words {
+                out.push(chillstudio_project::smart::TranscriptWord {
+                    start: w.start,
+                    end: w.end,
+                    word: w.word.clone(),
+                });
+            }
+        } else {
+            out.extend(chillstudio_project::smart::words_from_segments(&[(
+                seg.start,
+                seg.end,
+                seg.text.clone(),
+            )]));
+        }
+    }
+    out
 }
 
 #[cfg(test)]

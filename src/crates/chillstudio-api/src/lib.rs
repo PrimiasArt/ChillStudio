@@ -379,17 +379,176 @@ impl Api {
                     height: timeline.video.height,
                 }))
             }
-            Request::CopilotRun { path, prompt } => {
-                let Some(action) = chillstudio_project::smart::parse_copilot_prompt(&prompt) else {
+            Request::CopilotRun {
+                path,
+                prompt,
+                api_key,
+            } => {
+                let actions = chillstudio_project::smart::parse_copilot_actions(&prompt);
+                if actions.is_empty() {
+                    if chillstudio_host::copilot::has_ai_key(api_key.as_deref()) {
+                        let project = self.session(&path)?.project().clone();
+                        let commands = chillstudio_host::copilot::plan_with_gemini(
+                            &project,
+                            &prompt,
+                            api_key.as_deref(),
+                        )
+                        .map_err(ApiError::failed)?;
+                        return view(self.apply(&path, Command::Batch { commands })?);
+                    }
                     return Err(ApiError::new(
                         ErrorCode::Invalid,
                         format!("Could not parse NKI Copilot command: {prompt}"),
                     ));
-                };
-                let project = self.session(&path)?.project().clone();
-                let commands =
-                    chillstudio_project::smart::copilot_timeline_commands(&project, &action, 0.0);
+                }
+                for action in actions {
+                    match &action {
+                        chillstudio_project::smart::CopilotAction::SmartReframe {
+                            width,
+                            height,
+                        } => {
+                            let project = self.session(&path)?.project().clone();
+                            let tracks =
+                                chillstudio_host::reframe::track_project_speakers(&project);
+                            let commands = chillstudio_project::smart::tracked_reframe_commands(
+                                &project, *width, *height, &tracks,
+                            );
+                            self.apply(&path, Command::Batch { commands })?;
+                        }
+                        chillstudio_project::smart::CopilotAction::AutoShorts {
+                            count,
+                            max_duration,
+                        } => {
+                            let session = self.session_mut(&path)?;
+                            chillstudio_host::reframe::generate_shorts(
+                                session,
+                                None,
+                                *count,
+                                *max_duration,
+                                &[],
+                            )
+                            .map_err(ApiError::failed)?;
+                        }
+                        chillstudio_project::smart::CopilotAction::BeatMontage => {
+                            let session = self.session_mut(&path)?;
+                            chillstudio_host::copilot::run_beat_montage(session)
+                                .map_err(ApiError::failed)?;
+                        }
+                        other => {
+                            let project = self.session(&path)?.project().clone();
+                            let commands = chillstudio_project::smart::copilot_timeline_commands(
+                                &project, other, 0.0,
+                            );
+                            if !commands.is_empty() {
+                                self.apply(&path, Command::Batch { commands })?;
+                            }
+                        }
+                    }
+                }
+                view(self.session(&path)?.view())
+            }
+            Request::TranscriptEdit {
+                path,
+                clip_id,
+                words,
+                edited_text,
+                remove_fillers,
+                aggressive_fillers,
+            } => {
+                let clip = self
+                    .session(&path)?
+                    .project()
+                    .active()
+                    .clip(&clip_id)
+                    .cloned()
+                    .ok_or_else(|| ApiError::invalid(format!("unknown clip: {clip_id}")))?;
+                let mut spans = Vec::new();
+                if remove_fillers {
+                    spans.extend(chillstudio_project::smart::find_filler_word_spans(
+                        &words,
+                        aggressive_fillers,
+                    ));
+                }
+                if let Some(edited) = edited_text.as_deref() {
+                    spans.extend(chillstudio_project::smart::transcript_edit_spans(
+                        &words, edited,
+                    ));
+                }
+                let commands = chillstudio_project::smart::remove_silence_commands(
+                    &clip.id,
+                    clip.start,
+                    clip.duration,
+                    clip.speed,
+                    &spans,
+                );
                 view(self.apply(&path, Command::Batch { commands })?)
+            }
+            Request::ReframeSmart {
+                path,
+                width,
+                height,
+                track_speaker,
+            } => {
+                let w = width.unwrap_or(1080);
+                let h = height.unwrap_or(1920);
+                let project = self.session(&path)?.project().clone();
+                let tracks = if track_speaker.unwrap_or(true) {
+                    chillstudio_host::reframe::track_project_speakers(&project)
+                } else {
+                    std::collections::BTreeMap::new()
+                };
+                let commands =
+                    chillstudio_project::smart::tracked_reframe_commands(&project, w, h, &tracks);
+                view(self.apply(&path, Command::Batch { commands })?)
+            }
+            Request::ShortsGenerate {
+                path,
+                media_id,
+                count,
+                max_duration,
+                words,
+            } => {
+                let session = self.session_mut(&path)?;
+                let created = chillstudio_host::reframe::generate_shorts(
+                    session,
+                    media_id.as_deref(),
+                    count.unwrap_or(3),
+                    max_duration.unwrap_or(45.0),
+                    &words,
+                )
+                .map_err(ApiError::failed)?;
+                let mut out = session.view();
+                out.created_id = created.into_iter().next();
+                view(out)
+            }
+            Request::VoiceClean { path, clip_id } => {
+                let project = self.session(&path)?.project().clone();
+                let commands = chillstudio_project::smart::studio_voice_cleanup_commands(
+                    &project,
+                    clip_id.as_deref(),
+                );
+                view(self.apply(&path, Command::Batch { commands })?)
+            }
+            Request::MontageBeat { path } => {
+                let session = self.session_mut(&path)?;
+                chillstudio_host::copilot::run_beat_montage(session).map_err(ApiError::failed)?;
+                view(session.view())
+            }
+            Request::ProjectFromManifest { manifest } => {
+                self.writable(&manifest.location)?;
+                let (info, session) =
+                    chillstudio_host::copilot::build_project_from_manifest(&manifest)
+                        .map_err(ApiError::failed)?;
+                if let Err(holder) = self.open.claim(&info.path, Holder::Api) {
+                    return Err(ApiError::new(
+                        ErrorCode::Refused,
+                        format!("{} is open in {holder}", info.path),
+                    ));
+                }
+                let _ = projects::remember(&self.dirs.config, &info);
+                let out = session.view();
+                self.sessions.insert(key_of(&info.path), session);
+                view(out)
             }
         }
     }

@@ -168,8 +168,20 @@ pub struct TranscriberStatus {
     pub models: Vec<ModelStatus>,
 }
 
+/// One spoken word, in seconds relative to the transcribed window's start.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WordTiming {
+    /// Seconds from the window's start.
+    pub start: f64,
+    /// Seconds from the window's start.
+    pub end: f64,
+    /// The spoken word.
+    pub word: String,
+}
+
 /// One caption, in seconds relative to the transcribed window's start.
-#[derive(Serialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Segment {
     /// Seconds from the window's start.
@@ -178,6 +190,9 @@ pub struct Segment {
     pub end: f64,
     /// What was said.
     pub text: String,
+    /// Word-level timestamps inside this segment, when available.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<WordTiming>,
 }
 
 /// What to transcribe.
@@ -406,6 +421,7 @@ impl Transcriber {
         params.set_print_realtime(false);
         params.set_print_timestamps(false);
         params.set_suppress_blank(true);
+        params.set_token_timestamps(true);
         // The raw hooks, not `set_abort_callback_safe`. whisper-rs 0.16's
         // safe one hands whisper a pointer to a boxed trait object with a
         // trampoline typed for the closure itself, so whisper reads the
@@ -442,6 +458,7 @@ impl Transcriber {
             return Err("transcription cancelled".to_owned());
         }
 
+        let eot = context.token_eot();
         Ok(state
             .as_iter()
             .filter_map(|segment| {
@@ -449,7 +466,8 @@ impl Transcriber {
                 let start = segment.start_timestamp() as f64 / 100.0;
                 let end = segment.end_timestamp() as f64 / 100.0;
                 let text = segment.to_str_lossy().ok()?.trim().to_owned();
-                keep_segment(start, end, text)
+                let words = extract_segment_words(&segment, eot, start, end);
+                keep_segment_with_words(start, end, text, words)
             })
             .collect())
     }
@@ -465,14 +483,104 @@ impl Transcriber {
     }
 }
 
+/// Merges sub-word BPE tokens within `segment` into UTF-8 words with
+/// word-level `(start, end)` timestamps in seconds. Accumulating raw bytes
+/// before UTF-8 decoding preserves multi-byte characters (such as Vietnamese
+/// diacritics) that Whisper's BPE vocabulary splits across adjacent tokens.
+fn extract_segment_words(
+    segment: &whisper_rs::WhisperSegment<'_>,
+    eot_token: whisper_rs::WhisperTokenId,
+    seg_start: f64,
+    seg_end: f64,
+) -> Vec<WordTiming> {
+    let n = segment.n_tokens();
+    let mut raw_tokens = Vec::new();
+    for idx in 0..n {
+        let Some(tok) = segment.get_token(idx) else {
+            continue;
+        };
+        if tok.token_id() >= eot_token {
+            continue;
+        }
+        let Ok(bytes) = tok.to_bytes() else {
+            continue;
+        };
+        if bytes.is_empty() {
+            continue;
+        }
+        let td = tok.token_data();
+        let t0 = (td.t0 as f64 / 100.0).clamp(seg_start, seg_end);
+        let t1 = (td.t1 as f64 / 100.0).clamp(t0, seg_end);
+        raw_tokens.push((bytes.to_vec(), t0, t1));
+    }
+    merge_bpe_word_bytes(&raw_tokens)
+}
+
+/// Groups `(utf8_bytes, start_sec, end_sec)` BPE pieces into whole words,
+/// splitting whenever a token begins with ASCII whitespace.
+fn merge_bpe_word_bytes(tokens: &[(Vec<u8>, f64, f64)]) -> Vec<WordTiming> {
+    let mut words = Vec::new();
+    let mut buf: Vec<u8> = Vec::new();
+    let mut w_start = 0.0;
+    let mut w_end = 0.0;
+
+    let flush = |buf: &mut Vec<u8>, w_start: f64, w_end: f64, out: &mut Vec<WordTiming>| {
+        if buf.is_empty() {
+            return;
+        }
+        let text = String::from_utf8_lossy(buf).trim().to_owned();
+        buf.clear();
+        if !text.is_empty() && !(text.starts_with('[') && text.ends_with(']')) {
+            out.push(WordTiming {
+                start: w_start,
+                end: w_end.max(w_start + 0.02),
+                word: text,
+            });
+        }
+    };
+
+    for (bytes, t0, t1) in tokens {
+        let starts_new_word = bytes
+            .first()
+            .is_some_and(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r'));
+        if starts_new_word && !buf.is_empty() {
+            flush(&mut buf, w_start, w_end, &mut words);
+        }
+        if buf.is_empty() {
+            w_start = *t0;
+            w_end = *t1;
+        } else {
+            w_end = w_end.max(*t1);
+        }
+        buf.extend_from_slice(bytes);
+    }
+    flush(&mut buf, w_start, w_end, &mut words);
+    words
+}
+
 /// Whisper marks silence and music with bracketed stage directions
 /// ("[BLANK_AUDIO]", "(upbeat music)"). Those are not captions, and neither
 /// is an empty or degenerate span.
+#[cfg(test)]
 fn keep_segment(start: f64, end: f64, text: String) -> Option<Segment> {
+    keep_segment_with_words(start, end, text, Vec::new())
+}
+
+fn keep_segment_with_words(
+    start: f64,
+    end: f64,
+    text: String,
+    words: Vec<WordTiming>,
+) -> Option<Segment> {
     if text.is_empty() || (text.starts_with('[') && text.ends_with(']')) {
         return None;
     }
-    (end > start).then_some(Segment { start, end, text })
+    (end > start).then_some(Segment {
+        start,
+        end,
+        text,
+        words,
+    })
 }
 
 #[cfg(test)]
@@ -488,6 +596,40 @@ mod tests {
         assert!(keep_segment(2.5, 2.5, "degenerate".to_owned()).is_none());
         assert!(keep_segment(3.0, 4.0, "[BLANK_AUDIO]".to_owned()).is_none());
         assert!(keep_segment(3.0, 4.0, String::new()).is_none());
+    }
+
+    #[test]
+    fn bpe_subword_bytes_merge_cleanly_for_multibyte_vietnamese() {
+        let viet = " tiếng".as_bytes();
+        // Split right inside the 3-byte UTF-8 sequence for 'ế' (0xE1 0xBA 0xBF).
+        let part1 = viet[..4].to_vec();
+        let part2 = viet[4..].to_vec();
+        let merged = merge_bpe_word_bytes(&[
+            (b" Xin".to_vec(), 0.0, 0.3),
+            (part1, 0.3, 0.45),
+            (part2, 0.45, 0.65),
+            (b" Vi\xe1\xbb\x87t.".to_vec(), 0.65, 1.0),
+        ]);
+        assert_eq!(
+            merged,
+            vec![
+                WordTiming {
+                    start: 0.0,
+                    end: 0.3,
+                    word: "Xin".to_owned(),
+                },
+                WordTiming {
+                    start: 0.3,
+                    end: 0.65,
+                    word: "tiếng".to_owned(),
+                },
+                WordTiming {
+                    start: 0.65,
+                    end: 1.0,
+                    word: "Việt.".to_owned(),
+                },
+            ]
+        );
     }
 
     #[test]
