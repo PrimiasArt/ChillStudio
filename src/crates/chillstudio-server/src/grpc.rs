@@ -37,7 +37,7 @@ pub mod proto {
     tonic::include_proto!("chillstudio.v1");
 }
 
-use proto::chill_cut_server::{ChillStudio, ChillStudioServer};
+use proto::chill_studio_server::{ChillStudio, ChillStudioServer};
 
 /// The service: the hub, and nothing else.
 struct Service {
@@ -197,7 +197,7 @@ mod tests {
     use super::*;
     use crate::{Config, Server};
     use chillstudio_api::{Api, AppDirs};
-    use proto::chill_cut_client::ChillStudioClient;
+    use proto::chill_studio_client::ChillStudioClient;
 
     fn server(token: Option<&str>) -> (Server, tempfile::TempDir) {
         let scratch = tempfile::tempdir().expect("scratch");

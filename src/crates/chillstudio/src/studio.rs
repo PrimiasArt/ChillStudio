@@ -6840,19 +6840,6 @@ impl Studio {
         }
     }
 
-    /// A copy of `source` laid right after it on its own lane, selected.
-    pub fn duplicate(&mut self, source: &Clip) {
-        self.flush_commit();
-        let end = source.start + source.duration;
-        let track_id = source.track_id.clone();
-        if let Some(created) = self.place_copy(source, &track_id, end, Some("duplicate")) {
-            self.selection = vec![created];
-        }
-        if let Some(session) = self.session.as_mut() {
-            session.end_gesture();
-        }
-    }
-
     /// Copy: the selected clips, or `anchor` alone when it is not among
     /// them - the clip a menu was opened on. Each is held with the row of
     /// its lane, so a paste into another timeline lands it on the same row

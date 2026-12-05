@@ -44,9 +44,7 @@ impl Studio {
         }) {
             return Some(t("studio.mergeTrackLocked"));
         }
-        if chillstudio_project::why_not_merge(self.timeline(), &self.selection).is_none() {
-            return None;
-        }
+        chillstudio_project::why_not_merge(self.timeline(), &self.selection)?;
         if self.host.exporter.is_busy() {
             return Some(t("studio.mergeExportBusy"));
         }

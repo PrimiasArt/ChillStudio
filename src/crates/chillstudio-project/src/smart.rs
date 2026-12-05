@@ -735,21 +735,25 @@ mod tests {
         assert!(spans[0].0 >= 1.04 && spans[0].1 <= 1.96);
 
         let mut editor = Editor::new();
-        let tl = editor.project_mut().active_mut();
-        tl.clips.push(std::sync::Arc::new(Clip::blank(
-            "c1",
-            "T1",
-            ClipKind::Video,
-            "talk.mp4",
-            0.0,
-            3.0,
-        )));
+        let added = editor
+            .apply(Command::AddTextClip {
+                track_id: Some("T1".to_owned()),
+                above: false,
+                start: 0.0,
+                style: None,
+                duration: Some(3.0),
+                offset_y: None,
+            })
+            .unwrap();
+        let cid = added.created_id.expect("minted c1");
+        assert_eq!(cid, "c1");
 
-        let cmds = remove_silence_commands("c1", 0.0, 3.0, 1.0, &[(1.0, 2.0)]);
+        let cmds = remove_silence_commands(&cid, 0.0, 3.0, 1.0, &[(1.0, 2.0)]);
         let outcome = editor.apply(Command::Batch { commands: cmds }).unwrap();
         assert!(outcome.applied);
         let clips = &editor.project().active().clips;
         assert_eq!(clips.len(), 2);
+        assert_eq!(clips[0].id, "c1");
         // Total duration shrunk from 3.0s to 2.0s with no gap between the two pieces!
         assert!((editor.project().active().duration() - 2.0).abs() < 1e-6);
     }
