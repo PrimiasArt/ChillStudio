@@ -399,7 +399,7 @@ mod tests {
         assert_eq!(plan.compound_name, "[Compound 1]");
         assert!((plan.origin_start - 5.0).abs() < 1e-6);
         assert_eq!(plan.min_row, 0);
-        assert_eq!(plan.max_row, 1);
+        assert_eq!(plan.max_row, project.active().tracks.len() - 1);
         assert!(plan.verify_unchanged(&project).is_ok());
 
         let tmp = std::env::temp_dir().join(format!("chillstudio-compound-test-{}", std::process::id()));

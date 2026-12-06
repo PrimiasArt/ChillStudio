@@ -5201,7 +5201,7 @@ impl Studio {
                 .filter_map(|key| {
                     let remapped = (key.at * base.duration - dt) / ov_dur;
                     if (-1e-4..=1.0001).contains(&remapped) {
-                        let mut k = key.clone();
+                        let mut k = *key;
                         k.at = remapped.clamp(0.0, 1.0);
                         Some(k)
                     } else {
