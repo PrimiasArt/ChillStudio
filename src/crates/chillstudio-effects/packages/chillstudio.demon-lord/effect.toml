@@ -1,0 +1,23 @@
+[effect]
+id = "chillstudio.demon-lord"
+name = "Demon Lord"
+kind = "audio"
+category = "Voice"
+order = 57
+intensity = "fury"
+description = "Dark underworld pitch drop with harmonic growl and dread echo."
+
+[[param]]
+key = "fury"
+label = "Darkness"
+min = 2.0
+max = 8.0
+default = 5.5
+step = 0.5
+unit = "st"
+
+[ffmpeg]
+let = [
+  "ratio = pow(2, (0 - fury) / 12)",
+]
+chain = "aresample=48000,asetrate={fixed(48000 * ratio, 6)},aresample=48000,atempo={fixed(1 / ratio, 8)},acrusher=bits=8:mode=lin:mix=0.22,aecho=0.8:0.82:130:0.36,alimiter=limit=0.90"

@@ -121,6 +121,54 @@ impl Studio {
         self.request_preview();
     }
 
+    /// Plays one of the 96 built-in Studio SFX directly through the speakers
+    /// without mutating the project document or undo history.
+    pub fn audition_sfx(&mut self, id: &str) {
+        let Ok((wav_path, spec)) = chillstudio_host::sfx::ensure_sfx_wav(&self.host.dirs, id)
+        else {
+            return;
+        };
+        let key = format!("sfx:{id}");
+        if let Some(source) = self.source.as_ref()
+            && source.media_id == key
+        {
+            self.source_toggle();
+            return;
+        }
+        let project_dir = self
+            .session
+            .as_ref()
+            .map(|s| std::path::PathBuf::from(s.path()))
+            .unwrap_or_else(|| self.host.dirs.data.clone());
+        self.pause();
+        if let Some(old) = self.source.take() {
+            old.timer.stop();
+        }
+        let dur = f64::from(spec.duration.max(0.08));
+        let mut clip =
+            chillstudio_export::ExportClip::blank(chillstudio_export::ClipKind::Audio, 0.0, dur, 0);
+        clip.path = wav_path.to_string_lossy().into_owned();
+        clip.media_duration = Some(dur);
+        clip.has_audio = Some(true);
+        let clips = Arc::new(vec![clip]);
+        self.host
+            .playback
+            .set_clips(project_dir, crate::studio::audio_specs(&clips));
+        self.host.playback.seek(0.0);
+        self.source = Some(Source {
+            media_id: key,
+            name: spec.name.to_owned(),
+            kind: MediaKind::Audio,
+            row: -1,
+            clips,
+            duration: dur,
+            time: 0.0,
+            playing: false,
+            timer: slint::Timer::default(),
+        });
+        self.source_toggle();
+    }
+
     /// Back to the timeline: its picture on the monitor, its sound in the
     /// speakers, the transport where the playhead was.
     pub fn close_source(&mut self) {

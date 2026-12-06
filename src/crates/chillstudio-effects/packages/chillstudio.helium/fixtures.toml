@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "aresample=48000,asetrate=83091.509857,aresample=48000,atempo=0.57767635,highpass=f=240,alimiter=limit=0.94"
+
+[[case]]
+name = "minimum"
+at = "min"
+chain = "aresample=48000,asetrate=64072.313000,aresample=48000,atempo=0.74915354,highpass=f=240,alimiter=limit=0.94"
+
+[[case]]
+name = "maximum"
+at = "max"
+chain = "aresample=48000,asetrate=93267.066351,aresample=48000,atempo=0.51465112,highpass=f=240,alimiter=limit=0.94"

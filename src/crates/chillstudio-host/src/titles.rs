@@ -26,7 +26,8 @@ use chillstudio_core::shader::RevealMap;
 
 use chillstudio_export::{ClipKind, ExportClip};
 use chillstudio_project::model::{
-    ClipKind as ModelClipKind, Project, ShapeKind, ShapeStyle, TextAlign, TextStyle,
+    AppliedFilter, ClipKind as ModelClipKind, KeyProperty, Project, ShapeKind, ShapeStyle,
+    TextAlign, TextStyle,
 };
 use chillstudio_text::{Align, Figure, Fonts, TitleStyle, WordRect};
 
@@ -65,6 +66,7 @@ enum Painting<'a> {
 struct Art {
     block: (u32, u32),
     offset: (i32, i32),
+    word_count: usize,
     /// The title's per-word reveal order, baked once here rather than on
     /// every clip build - see `chillstudio_core::RevealMap`.
     reveal: Arc<RevealMap>,
@@ -261,6 +263,29 @@ impl Titles {
                     continue;
                 }
             };
+            let mut effects = clip.video_effects.clone();
+            if let Painting::Title(text) = painting {
+                if (1..=4).contains(&text.karaoke) {
+                    let mut kf = AppliedFilter::new("chillstudio.karaoke-highlight");
+                    kf.params.insert("amount".to_owned(), 100.0);
+                    kf.params.insert("span".to_owned(), clip.duration.max(0.1));
+                    kf.params
+                        .insert("words".to_owned(), art.word_count.max(1) as f64);
+                    kf.params
+                        .insert("tone".to_owned(), f64::from(text.karaoke - 1));
+                    kf.params.insert("dim".to_owned(), 35.0);
+                    effects.push(kf);
+                } else if text.karaoke == 5 {
+                    let mut rf = AppliedFilter::new("chillstudio.word-reveal");
+                    rf.params.insert("amount".to_owned(), 100.0);
+                    rf.params
+                        .insert("span".to_owned(), (clip.duration * 0.85).max(0.1));
+                    rf.params
+                        .insert("words".to_owned(), art.word_count.max(1) as f64);
+                    rf.params.insert("softness".to_owned(), 25.0);
+                    effects.push(rf);
+                }
+            }
             out.push(TitleClip {
                 clip_id: clip.id.clone(),
                 clip: ExportClip {
@@ -272,19 +297,11 @@ impl Titles {
                     flip_h: clip.flip_h,
                     flip_v: clip.flip_v,
                     blend: clip.blend.clone(),
-                    effects: clip.video_effects.clone(),
-                    scale: clip.scale,
-                    offset_x: clip.offset_x,
-                    offset_y: clip.offset_y,
-                    rotation: clip.rotation,
-                    // A title is never pulled along an axis: its box is
-                    // sized by the style, and its glyphs keep their shape.
-                    // 0.2.2's side grips wrote a stretch onto title clips
-                    // to make a long caption fit, and honouring it here
-                    // kept those captions squashed after the wrap arrived.
-                    // https://github.com/PrimiasArt/ChillStudio/issues/119
-                    // A shape is pulled: that is how a square becomes
-                    // the rectangle that was wanted.
+                    effects,
+                    scale: chillstudio_export::flatten::export_base(clip, KeyProperty::Scale),
+                    offset_x: chillstudio_export::flatten::export_base(clip, KeyProperty::OffsetX),
+                    offset_y: chillstudio_export::flatten::export_base(clip, KeyProperty::OffsetY),
+                    rotation: chillstudio_export::flatten::export_base(clip, KeyProperty::Rotation),
                     stretch_x: match painting {
                         Painting::Title(_) => 1.0,
                         Painting::Shape(_) => clip.stretch_x,
@@ -293,11 +310,16 @@ impl Titles {
                         Painting::Title(_) => 1.0,
                         Painting::Shape(_) => clip.stretch_y,
                     },
-                    // The style's own opacity multiplies the clip's: a
-                    // half-transparent title fades to half, not to solid.
                     opacity: match painting {
-                        Painting::Title(text) => (clip.opacity * text.opacity).clamp(0.0, 1.0),
-                        Painting::Shape(_) => clip.opacity.clamp(0.0, 1.0),
+                        Painting::Title(text) => (chillstudio_export::flatten::export_base(
+                            clip,
+                            KeyProperty::Opacity,
+                        ) * text.opacity)
+                            .clamp(0.0, 1.0),
+                        Painting::Shape(_) => {
+                            chillstudio_export::flatten::export_base(clip, KeyProperty::Opacity)
+                                .clamp(0.0, 1.0)
+                        }
                     },
                     media_width: Some(width),
                     media_height: Some(height),
@@ -347,6 +369,7 @@ impl Titles {
         let art = Art {
             block: (rendered.block_width, rendered.block_height),
             offset: (rendered.block_dx, rendered.block_dy),
+            word_count: rendered.words.len(),
             reveal: reveal_of(&rendered.words, width, height),
         };
         let frame = Arc::new(
@@ -411,6 +434,7 @@ impl Titles {
         let art = Art {
             block: (rendered.block_width, rendered.block_height),
             offset: (rendered.block_dx, rendered.block_dy),
+            word_count: rendered.words.len(),
             reveal: reveal_of(&rendered.words, width, height),
         };
         let words: Vec<String> = rendered
@@ -467,7 +491,9 @@ fn key_of(project: &Project, painting: Painting<'_>, width: u32, height: u32) ->
     // it can never collide with a title's.
     match painting {
         Painting::Title(style) => {
-            bytes.extend_from_slice(serde_json::to_string(style).unwrap_or_default().as_bytes());
+            let mut raster = style.clone();
+            raster.karaoke = 0;
+            bytes.extend_from_slice(serde_json::to_string(&raster).unwrap_or_default().as_bytes());
         }
         Painting::Shape(style) => {
             bytes.extend_from_slice(b"shape:");
@@ -546,6 +572,7 @@ fn read_block(side: &Path, width: u32, height: u32) -> Option<Art> {
             value.get("h")?.as_u64()? as u32,
         ),
         offset: (offset("x"), offset("y")),
+        word_count: rects.len(),
         reveal: Arc::new(RevealMap::from_rects(width, height, &rects)),
     })
 }
@@ -585,6 +612,9 @@ fn title_style(style: &TextStyle) -> TitleStyle {
         max_width: style.max_width,
         max_height: style.max_height,
         tracking: style.tracking,
+        glow_strength: style.glow_strength,
+        glow_color: style.glow_color.clone(),
+        curve: style.curve,
     }
 }
 
@@ -857,6 +887,7 @@ mod tests {
         let art = || Art {
             block: (1, 1),
             offset: (0, 0),
+            word_count: 1,
             reveal: Arc::new(RevealMap::from_rects(1, 1, &[])),
         };
         let frame = || Arc::new(Frame::transparent(4, 4));

@@ -7,7 +7,7 @@ Tài liệu này tổng hợp đầy đủ kiến trúc, trạng thái mã ngu�
 ## 1. Thông tin định danh & Vị trí thư mục
 
 - **Tên dự án:** Chill Studio (NKI Edition)
-- **Phiên bản hiện tại:** `0.2.8` (khai báo tại `src/Cargo.toml`)
+- **Phiên bản hiện tại:** `0.2.9` (khai báo tại `src/Cargo.toml`)
 - **Ngôn ngữ & Công nghệ cốt lõi:**
   - **Rust 1.93** (Edition 2024, Workspace Resolver v3)
   - **Giao diện gốc (Native GPU UI):** Slint `1.18.1` + Skia renderer + `wgpu 30` (chia sẻ chung 1 GPU device giữa giao diện và bộ ghép hình video, không dùng Electron/WebView)
@@ -48,7 +48,7 @@ Toàn bộ mã nguồn Rust nằm trong `src/` với 14 crate tách biệt rõ t
 
 ---
 
-## 3. Các nâng cấp đột phá NKI Edition đã triển khai (v0.2.7 – v0.2.8)
+## 3. Các nâng cấp đột phá NKI Edition đã triển khai (v0.2.7 – v0.2.9)
 
 ### 3.1. Dựng video bằng cách sửa chữ (Transcript-based Editing) & Xóa từ đệm 1-Click
 - **File chính:**
@@ -123,6 +123,27 @@ Toàn bộ mã nguồn Rust nằm trong `src/` với 14 crate tách biệt rõ t
   - **Effects (`84` hiệu ứng hình GPU + `25` hiệu ứng âm thanh):** Neon Rim Glow, Sticker Drop Shadow, Handheld/Impact Quake, Bass Pump, Heartbeat, Triple Stack, Quad/Nine Grid, Mirror, Kaleidoscope, VHS 1998, CRT Curved TV, LED Matrix, Sunbeams, Snowfall, Rising Embers, Tilt-Shift, Spin Blur, Manga Ink, Neon Edges, Thermal/Night Vision, 2.39:1 Letterbox.
   - **Filters (`129` bộ lọc màu `space = "display"`):** Dune Desert, Atomic IMAX, Matrix Code, Portra 400, Gold 200, Ektar 100, CineStill 800T, Velvia 50, Seoul Milk Tea, Đà Lạt Sương Mù, Hà Nội Mùa Thu, Sài Gòn 1990s, Porcelain Glow, Espresso Bar, Amalfi Summer, Ilford HP5, Kodak Tri-X.
   - **Templates (`24` mẫu dựng khởi đầu 1-Click):** Viral Hook 9:16, Podcast Split, Storytime, GRWM, Review Ẩm Thực, Travel Check-in, Gym, Chill Lyrics, YouTube Intro 16:9, Tech HUD, Documentary Bio, Cinema 2.39:1, Camcorder 1998, Flash Sale -50%, Gaming MVP (`src/crates/chillstudio-project/src/starter_templates.rs`).
+
+### 3.7. Đại nâng cấp Tiệm cận CapCut Desktop 12/2026 (`v0.2.9` — 5 Trụ cột Đột phá)
+1. **Dynamic Karaoke Captions, Curved Text, Neon Glow & Clip Animations (`In` / `Out` / `Loop`):**
+   - Shader GPU `chillstudio.karaoke-highlight` (Hormozi Gold, Viral Green, Electric Cyan, Hot Pink) & `chillstudio.word-reveal` kết hợp timestamp từng từ của Whisper (`timed_caption_commands` & `CaptionStyleMode`).
+   - Dựng chữ uốn cong theo cung tròn (`curve: -1.0..=1.0`, `warp_path_arc`) và hào quang Neon đa lớp (`glow_strength`, `glow_color`) trong `chillstudio-text`.
+   - Hệ thống **32 Preset Animation `In` (12) / `Out` (10) / `Loop` (10)** (`ClipAnimation` + `synthesize_clip_anim_keys`) áp dụng cho cả Text, Sticker, Ảnh và Video.
+2. **Kho 96 Studio SFX Tích hợp sẵn, 45 Hiệu ứng Giọng/Âm thanh & 1-Click Auto Ducking:**
+   - Tab **SFX** riêng trên thanh công cụ với **96 hiệu ứng âm thanh stereo 48 kHz** tổng hợp tức thì (Whoosh, Pop & UI, Impacts, Glitch & Sci-Fi, Retro & Cartoon, Foley & Signals) — nghe thử 1 chạm và chèn thẳng vào timeline (`chillstudio_host::sfx`).
+   - Nâng tổng số gói âm thanh & biến đổi giọng nói lên **45 gói** (thêm Movie Trailer, Anime Voice, Giant Monster, Helium, Walkie-Talkie, Cyber Droid, Alien Hive, Demon Lord, ASMR Whisper, Podcast Pro, Vocal Isolation, Karaoke Backing, Old Gramophone, Cassette Tape, Arcade 8-Bit, Sub Boom, Crisp Air, Cave Reverb, Slapback, Dream Chorus).
+   - **1-Click Auto Ducking** (`Auto Duck Under Voice` trong Audio Inspector & lệnh `/dìm nhạc`): tự quét các đoạn thoại ở các kênh khác và sinh đường cong keyframe dìm nhạc nền mượt mà.
+3. **Geometric Shape Masks, 1-Click *"Place Text Behind Subject"* & Social Safe Zones:**
+   - Gói GPU `chillstudio.shape-mask` và ngăn **Mask** trực tiếp trong `VideoPanel` (6 hình dạng SDF: Linear Split, Mirror Band, Circle, Rounded Rectangle, Heart, 5-Point Star + Feather, Rotation, Corner Radius, Invert).
+   - Nút 1-Click **Đặt chữ sau lưng người (`Place Behind Subject`)** trên `TextPanel` & menu chuột phải: tự động nhân bản đoạn video nền lên track phía trên chữ (tắt tiếng bản sao) và kích hoạt AI Subject Cutout chỉ trong 1 bước Undo.
+   - Khung căn chuẩn **Social Safe Zones** ngay trên màn hình Preview (`TikTok UI`, `Reels / Shorts`, `Lưới 3×3`, `2.39:1 Scope`).
+4. **Compound Clips đa tầng (`Alt+G` / `Alt+Shift+G`), Interactive Word-Chip Transcript Studio & Phụ đề `.SRT` / `.VTT`:**
+   - **Compound Clips (`Alt+G`):** Gộp bất kỳ tổ hợp Video, Ảnh, Sticker, Text, Layer, Audio trên nhiều track thành 1 clip duy nhất, đồng thời lưu toàn bộ các lớp gốc vào Sub-Timeline `[Compound N]` để mở sửa lẻ (`Open Compound Timeline`) hoặc rã nhóm không mất dữ liệu (`Alt+Shift+G` / `Unpack Compound Clip`) trong 1 bước Undo.
+   - **Nhập & Xuất `.SRT` / `.VTT`** (hỗ trợ đầy đủ phụ đề song ngữ 2 dòng) ngay trong hộp thoại Captions (`import_subtitles`, `export_srt`, `export_vtt`).
+   - **Interactive Word-Chip Transcript Studio:** Tách lời thoại thành lưới thẻ từng từ; click vào từ để tua Playhead tới đúng thời điểm phát âm và đánh dấu xóa, chọn nhanh từ thừa (`ừm`, `ờ`, `um`, `uh`) và cắt tự động kèm tùy chọn **Jump-Cut Punch-In Zoom 1.12×**.
+5. **AI Motion Tracking & Bộ đôi GPU Portrait Beauty Retouch + 3D Studio Relight:**
+   - **1-Click Motion Track (`chillstudio_host::tracker`):** Ghim Sticker, Text hoặc lớp phủ bám chặt theo khuôn mặt/bàn tay/vật thể chuyển động trên video nền (theo dõi tiến & lùi từ đúng khung hình Playhead bằng ZNCC đa tầng + nội suy dưới mức pixel + ước lượng tỷ lệ phóng to/thu nhỏ qua mask người) và sinh keyframe `OffsetX`/`OffsetY`/`Scale` mượt mà.
+   - **GPU `chillstudio.beauty-retouch` & `chillstudio.studio-relight`:** Làm mịn da bảo toàn chi tiết mắt/môi/tóc (bilateral skin frequency separation), hồng hào da, làm sáng răng/mắt và đánh sáng khối 3D / viền sáng Rim Light theo pháp tuyến bề mặt.
 
 ---
 

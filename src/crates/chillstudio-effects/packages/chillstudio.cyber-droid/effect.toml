@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.cyber-droid"
+name = "Cyberpunk Droid"
+kind = "audio"
+category = "Voice"
+order = 55
+intensity = "mod"
+description = "Synthetic sci-fi android voice with metallic comb resonance."
+
+[[param]]
+key = "mod"
+label = "Modulation"
+min = 10.0
+max = 100.0
+default = 60.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "aphaser=type=t:speed={fixed(0.8 + mod / 100 * 2.2, 2)}:decay=0.72,flanger=delay=3:depth=6:speed=1.4,acrusher=bits=7:mode=lin:mix={fixed(0.05 + mod / 100 * 0.30, 2)},equalizer=f=2200:t=q:w=1.8:g=4.0,alimiter=limit=0.92"

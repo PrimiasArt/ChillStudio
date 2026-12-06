@@ -119,6 +119,183 @@ pub fn word_caption_commands(
     commands
 }
 
+/// Visual preset mode when generating captions from speech or script.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum CaptionStyleMode {
+    /// Standard broadcast phrases (up to ~8 words per line).
+    #[default]
+    Phrase,
+    /// CapCut / Hormozi word-by-word gold highlight (`karaoke = 1`) over 3–4 word phrases.
+    Karaoke,
+    /// Punchy 1–2 word viral TikTok pop cards synced to exact word timestamps.
+    PopWords,
+    /// Progressive word-by-word reveal (`karaoke = 5`) over 4–5 word phrases.
+    WordReveal,
+}
+
+impl CaptionStyleMode {
+    /// Parses a UI segmented-control index (`0..=3`).
+    pub fn from_index(index: usize) -> Self {
+        match index {
+            1 => Self::Karaoke,
+            2 => Self::PopWords,
+            3 => Self::WordReveal,
+            _ => Self::Phrase,
+        }
+    }
+}
+
+/// Builds caption [`Command::AddTextClip`] commands directly from word-level
+/// [`TranscriptWord`] timestamps (with automatic pause/punctuation grouping)
+/// styled according to [`CaptionStyleMode`].
+pub fn timed_caption_commands(
+    words: &[TranscriptWord],
+    clip_start: f64,
+    clip_speed: f64,
+    mode: CaptionStyleMode,
+    offset_y: f64,
+    font_size: f64,
+    base_style: Option<&TextStyle>,
+) -> Vec<Command> {
+    if words.is_empty() {
+        return Vec::new();
+    }
+    let speed = clip_speed.max(ranges::MIN_SPEED);
+    let max_words = match mode {
+        CaptionStyleMode::Phrase => 8,
+        CaptionStyleMode::Karaoke => 4,
+        CaptionStyleMode::PopWords => 2,
+        CaptionStyleMode::WordReveal => 5,
+    };
+    let max_gap_sec = match mode {
+        CaptionStyleMode::PopWords => 0.28,
+        _ => 0.55,
+    };
+
+    let mut groups: Vec<(f64, f64, String)> = Vec::new();
+    let mut cur_words: Vec<&str> = Vec::with_capacity(max_words);
+    let mut g_start = 0.0_f64;
+    let mut g_end = 0.0_f64;
+
+    for w in words {
+        let token = w.word.trim();
+        if token.is_empty() {
+            continue;
+        }
+        if !cur_words.is_empty() && (w.start - g_end > max_gap_sec || cur_words.len() >= max_words) {
+            groups.push((g_start, g_end, cur_words.join(" ")));
+            cur_words.clear();
+        }
+        if cur_words.is_empty() {
+            g_start = w.start.max(0.0);
+        }
+        g_end = w.end.max(g_start + 0.08);
+        cur_words.push(token);
+        let ends_punct = token.ends_with(['.', '!', '?', ',', ';', ':', '。', '！', '？']);
+        if ends_punct || cur_words.len() >= max_words {
+            groups.push((g_start, g_end, cur_words.join(" ")));
+            cur_words.clear();
+        }
+    }
+    if !cur_words.is_empty() {
+        groups.push((g_start, g_end, cur_words.join(" ")));
+    }
+
+    let mut commands = Vec::with_capacity(groups.len());
+    for (idx, (s0, s1, content)) in groups.iter().enumerate() {
+        let mut t_start = clip_start + (*s0 / speed);
+        let mut t_dur = ((*s1 - *s0) / speed).max(0.16);
+        if let Some((next_s0, _, _)) = groups.get(idx + 1) {
+            let next_t = clip_start + (*next_s0 / speed);
+            if t_start + t_dur > next_t - 0.01 {
+                t_dur = (next_t - t_start).max(ranges::MIN_CLIP_DURATION);
+            } else if next_t - (t_start + t_dur) < 0.14 {
+                // Close tiny micro-gaps between back-to-back spoken phrases so captions don't flicker.
+                t_dur = (next_t - t_start).max(t_dur);
+            }
+        }
+        t_start = t_start.max(0.0);
+
+        let style = match (mode, base_style) {
+            (CaptionStyleMode::Karaoke, Some(base)) => TextStyle {
+                content: content.clone(),
+                font_size: font_size * 1.08,
+                font_weight: base.font_weight.max(800.0),
+                stroke_width: base.stroke_width.max(0.008),
+                karaoke: if base.karaoke > 0 { base.karaoke } else { 1 },
+                max_width: 0.0,
+                max_height: 0.0,
+                ..base.clone()
+            },
+            (CaptionStyleMode::Karaoke, None) => TextStyle {
+                content: content.clone(),
+                font_family: "Hanken Grotesk".to_owned(),
+                font_size: font_size * 1.08,
+                font_weight: 800.0,
+                color: "#ffffff".to_owned(),
+                stroke_width: 0.009,
+                stroke_color: "#000000".to_owned(),
+                shadow: true,
+                karaoke: 1,
+                ..TextStyle::default()
+            },
+            (CaptionStyleMode::PopWords, Some(base)) => TextStyle {
+                content: content.clone(),
+                font_size: font_size * 1.15,
+                font_weight: base.font_weight.max(800.0),
+                stroke_width: base.stroke_width.max(0.009),
+                max_width: 0.0,
+                max_height: 0.0,
+                ..base.clone()
+            },
+            (CaptionStyleMode::PopWords, None) => tiktok_caption_style(content.clone(), font_size * 1.15),
+            (CaptionStyleMode::WordReveal, Some(base)) => TextStyle {
+                content: content.clone(),
+                font_size,
+                karaoke: 5,
+                max_width: 0.0,
+                max_height: 0.0,
+                ..base.clone()
+            },
+            (CaptionStyleMode::WordReveal, None) => TextStyle {
+                content: content.clone(),
+                font_family: "Hanken Grotesk".to_owned(),
+                font_size,
+                font_weight: 700.0,
+                color: "#ffffff".to_owned(),
+                stroke_width: 0.006,
+                stroke_color: "#000000".to_owned(),
+                shadow: true,
+                karaoke: 5,
+                ..TextStyle::default()
+            },
+            (CaptionStyleMode::Phrase, Some(base)) => TextStyle {
+                content: content.clone(),
+                font_size,
+                max_width: 0.0,
+                max_height: 0.0,
+                ..base.clone()
+            },
+            (CaptionStyleMode::Phrase, None) => TextStyle {
+                content: content.clone(),
+                font_family: "Hanken Grotesk".to_owned(),
+                font_size,
+                font_weight: 600.0,
+                ..TextStyle::default()
+            },
+        };
+        commands.push(Command::AddTextClip {
+            track_id: None,
+            above: true,
+            start: t_start,
+            style: Some(style),
+            duration: Some(t_dur),
+            offset_y: Some(offset_y),
+        });
+    }
+    commands
+}
+
 // ============================================================================
 // Group 2: Smart Cut 1-Click — Auto Silence Removal & Auto Beat Sync
 // ============================================================================
@@ -407,6 +584,189 @@ pub fn export_vtt(timeline: &Timeline) -> String {
         out.push_str(&format!("{index}\n{t0} --> {t1}\n{text}\n\n"));
     }
     out
+}
+
+fn parse_subtitle_timestamp(token: &str) -> Option<f64> {
+    let clean = token.trim().split_whitespace().next()?;
+    let (hms, millis_part) = match clean.split_once([',', '.']) {
+        Some((l, r)) => (l, Some(r)),
+        None => (clean, None),
+    };
+    let parts: Vec<&str> = hms.split(':').collect();
+    let (hours, mins, secs) = match parts.as_slice() {
+        [h, m, s] => (
+            h.parse::<u64>().ok()?,
+            m.parse::<u64>().ok()?,
+            s.parse::<u64>().ok()?,
+        ),
+        [m, s] => (0, m.parse::<u64>().ok()?, s.parse::<u64>().ok()?),
+        _ => return None,
+    };
+    let frac = if let Some(ms) = millis_part {
+        let digits: String = ms.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if digits.is_empty() {
+            0.0
+        } else {
+            let val = digits.parse::<f64>().ok()?;
+            val / 10_f64.powi(digits.len() as i32)
+        }
+    } else {
+        0.0
+    };
+    Some((hours * 3600 + mins * 60 + secs) as f64 + frac)
+}
+
+fn strip_subtitle_markup(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut in_angle = false;
+    let mut in_assa = false;
+    let mut chars = line.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if in_angle {
+            if ch == '>' {
+                in_angle = false;
+            }
+            continue;
+        }
+        if in_assa {
+            if ch == '}' {
+                in_assa = false;
+            }
+            continue;
+        }
+        if ch == '<' {
+            in_angle = true;
+            continue;
+        }
+        if ch == '{' && chars.peek() == Some(&'\\') {
+            in_assa = true;
+            continue;
+        }
+        out.push(ch);
+    }
+    out.trim().to_owned()
+}
+
+/// Parses a SubRip (`.srt`) or WebVTT (`.vtt`) document into ordered
+/// `(start_secs, end_secs, text)` cues, preserving multi-line and bilingual
+/// two-line subtitle blocks while stripping formatting tags.
+pub fn import_subtitles(raw: &str) -> Vec<(f64, f64, String)> {
+    let normalized = raw.trim_start_matches('\u{feff}').replace("\r\n", "\n");
+    let mut cues = Vec::new();
+    for block in normalized.split("\n\n") {
+        let lines: Vec<&str> = block.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+        if lines.is_empty() {
+            continue;
+        }
+        let first_upper = lines[0].to_ascii_uppercase();
+        if first_upper.starts_with("WEBVTT")
+            || first_upper.starts_with("NOTE")
+            || first_upper.starts_with("STYLE")
+        {
+            if !lines.iter().any(|l| l.contains("-->")) {
+                continue;
+            }
+        }
+        let Some(arrow_pos) = lines.iter().position(|l| l.contains("-->")) else {
+            continue;
+        };
+        let Some((lhs, rhs)) = lines[arrow_pos].split_once("-->") else {
+            continue;
+        };
+        let (Some(start), Some(end)) = (parse_subtitle_timestamp(lhs), parse_subtitle_timestamp(rhs))
+        else {
+            continue;
+        };
+        if end <= start {
+            continue;
+        }
+        let payload: Vec<String> = lines[arrow_pos + 1..]
+            .iter()
+            .map(|l| strip_subtitle_markup(l))
+            .filter(|l| !l.is_empty())
+            .collect();
+        if payload.is_empty() {
+            continue;
+        }
+        cues.push((start, end, payload.join("\n")));
+    }
+    cues.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
+    cues
+}
+
+/// Converts parsed `(start, end, text)` subtitle cues into [`Command::AddTextClip`]
+/// edits offset by `time_offset`, applying the requested [`CaptionStyleMode`]
+/// while keeping multi-line / bilingual cues intact.
+pub fn imported_subtitle_commands(
+    cues: &[(f64, f64, String)],
+    time_offset: f64,
+    mode: CaptionStyleMode,
+    offset_y: f64,
+    font_size: f64,
+    base: Option<&TextStyle>,
+) -> Vec<Command> {
+    if mode == CaptionStyleMode::PopWords {
+        return word_caption_commands(cues, time_offset.max(0.0), 1.0, 2, offset_y, font_size, base);
+    }
+    cues.iter()
+        .filter_map(|(s, e, text)| {
+            let trimmed = text.trim();
+            if trimmed.is_empty() {
+                return None;
+            }
+            let start = (time_offset + *s).max(0.0);
+            let dur = (*e - *s).max(ranges::MIN_CLIP_DURATION * 2.0);
+            let mut style = match base {
+                Some(b) => TextStyle {
+                    content: trimmed.to_owned(),
+                    font_size,
+                    max_width: 0.0,
+                    max_height: 0.0,
+                    ..b.clone()
+                },
+                None => TextStyle {
+                    content: trimmed.to_owned(),
+                    font_family: "Hanken Grotesk".to_owned(),
+                    font_size,
+                    font_weight: if mode == CaptionStyleMode::Phrase {
+                        600.0
+                    } else {
+                        800.0
+                    },
+                    stroke_width: if mode == CaptionStyleMode::Phrase {
+                        0.0
+                    } else {
+                        0.035
+                    },
+                    stroke_color: "#000000".to_owned(),
+                    ..TextStyle::default()
+                },
+            };
+            match mode {
+                CaptionStyleMode::Karaoke => style.karaoke = 1,
+                CaptionStyleMode::WordReveal => style.karaoke = 5,
+                CaptionStyleMode::Phrase | CaptionStyleMode::PopWords => {}
+            }
+            Some(Command::AddTextClip {
+                track_id: None,
+                above: true,
+                start,
+                style: Some(style),
+                duration: Some(dur),
+                offset_y: Some(offset_y),
+            })
+        })
+        .collect()
+}
+
+/// Returns `true` when `word` matches a common Vietnamese or English vocal
+/// filler token (`"ừm"`, `"ờm"`, `"ờ"`, `"ừ"`, `"um"`, `"uh"`, `"erm"`, `"hmm"`).
+pub fn is_filler_word(word: &str) -> bool {
+    const FILLERS: &[&str] = &[
+        "ừm", "ờm", "ưm", "ờ", "ừ", "ơ", "um", "uh", "uhm", "erm", "hmm", "hm",
+    ];
+    let norm = normalize_word(word);
+    FILLERS.contains(&norm.as_str())
 }
 
 /// Generates commands to reframe the active timeline to `(target_width, target_height)`
@@ -1407,6 +1767,9 @@ pub enum CopilotAction {
     /// Beat-Synced Auto-Montage: detects musical beats on an audio asset and
     /// lays/trims B-roll visual clips from the bin onto consecutive beat bars.
     BeatMontage,
+    /// 1-Click Auto Ducking: smoothly lowers background music volume whenever
+    /// spoken dialogue or captions are active on sibling tracks.
+    AutoDuck,
 }
 
 // ============================================================================
@@ -1596,6 +1959,168 @@ pub fn execute_beat_montage(
     placed
 }
 
+/// Scans interleaved `f32` PCM samples and returns active speech/vocal intervals
+/// `(start_sec, end_sec)` in source seconds where RMS exceeds `threshold_db`
+/// (e.g. `-36.0` dBFS), merging gaps shorter than `merge_gap_secs` so music
+/// stays smoothly ducked across natural word pauses.
+pub fn find_speech_spans(
+    samples: &[f32],
+    sample_rate: u32,
+    channels: u32,
+    threshold_db: f32,
+    min_speech_secs: f64,
+    merge_gap_secs: f64,
+) -> Vec<(f64, f64)> {
+    if samples.is_empty() || sample_rate == 0 || channels == 0 {
+        return Vec::new();
+    }
+    let ch = channels as usize;
+    let total_frames = samples.len() / ch;
+    if total_frames == 0 {
+        return Vec::new();
+    }
+    let win = ((sample_rate as usize) / 25).max(1); // 40 ms window
+    let linear_thresh = 10.0_f32.powf(threshold_db / 20.0);
+    let mut raw: Vec<(f64, f64)> = Vec::new();
+    let mut active_start: Option<f64> = None;
+
+    let mut f = 0;
+    while f < total_frames {
+        let end = (f + win).min(total_frames);
+        let slice = &samples[f * ch..end * ch];
+        let rms = (slice.iter().map(|&s| s * s).sum::<f32>() / slice.len().max(1) as f32).sqrt();
+        let t0 = f as f64 / sample_rate as f64;
+        let t1 = end as f64 / sample_rate as f64;
+        if rms >= linear_thresh {
+            if active_start.is_none() {
+                active_start = Some(t0);
+            }
+        } else if let Some(s0) = active_start.take() {
+            raw.push((s0, t0));
+        }
+        if end == total_frames
+            && let Some(s0) = active_start.take()
+        {
+            raw.push((s0, t1));
+        }
+        f = end;
+    }
+
+    let mut merged: Vec<(f64, f64)> = Vec::new();
+    for (s0, s1) in raw {
+        if let Some(last) = merged.last_mut()
+            && s0 - last.1 <= merge_gap_secs.max(0.05)
+        {
+            last.1 = last.1.max(s1);
+        } else {
+            merged.push((s0, s1));
+        }
+    }
+    merged
+        .into_iter()
+        .filter(|(s0, s1)| s1 - s0 >= min_speech_secs.max(0.08))
+        .collect()
+}
+
+/// Builds [`Command`]s that smoothly duck `music_clip_id`'s [`KeyProperty::Volume`]
+/// down to `base_volume * duck_ratio` (e.g. `0.22` ≈ `-13 dB`) across every
+/// timeline-space `(start_sec, end_sec)` interval in `speech_spans`.
+pub fn auto_duck_commands(
+    music_clip_id: &str,
+    music_start: f64,
+    music_duration: f64,
+    base_volume: f64,
+    speech_spans: &[(f64, f64)],
+    duck_ratio: f64,
+) -> Vec<Command> {
+    if music_duration <= 0.05 || speech_spans.is_empty() {
+        return Vec::new();
+    }
+    let m_end = music_start + music_duration;
+    let mut clipped: Vec<(f64, f64)> = speech_spans
+        .iter()
+        .filter_map(|&(s0, s1)| {
+            let a = s0.max(music_start);
+            let b = s1.min(m_end);
+            (b - a >= 0.08).then_some((a, b))
+        })
+        .collect();
+    if clipped.is_empty() {
+        return Vec::new();
+    }
+    clipped.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut merged: Vec<(f64, f64)> = Vec::new();
+    for (a, b) in clipped {
+        if let Some(last) = merged.last_mut()
+            && a - last.1 <= 0.50
+        {
+            last.1 = last.1.max(b);
+        } else {
+            merged.push((a, b));
+        }
+    }
+
+    let base_v = base_volume.max(0.05);
+    let duck_v = (base_v * duck_ratio.clamp(0.05, 0.85)).max(0.0);
+    let ramp_down = 0.22_f64;
+    let ramp_up = 0.36_f64;
+
+    let mut commands = vec![Command::ClearClipKeys {
+        clip_id: music_clip_id.to_owned(),
+        property: KeyProperty::Volume,
+    }];
+    let to_at = |t: f64| ((t - music_start) / music_duration).clamp(0.0, 1.0);
+
+    // Anchor head at normal volume unless speech already starts at the very head.
+    if merged[0].0 > music_start + 0.05 {
+        commands.push(Command::SetClipKey {
+            clip_id: music_clip_id.to_owned(),
+            property: KeyProperty::Volume,
+            at: 0.0,
+            value: base_v,
+            ease: KeyEase::LINEAR,
+        });
+    }
+
+    for &(s0, s1) in &merged {
+        let pre = (s0 - ramp_down).max(music_start);
+        if pre > music_start + 0.01 {
+            commands.push(Command::SetClipKey {
+                clip_id: music_clip_id.to_owned(),
+                property: KeyProperty::Volume,
+                at: to_at(pre),
+                value: base_v,
+                ease: KeyEase::LINEAR,
+            });
+        }
+        commands.push(Command::SetClipKey {
+            clip_id: music_clip_id.to_owned(),
+            property: KeyProperty::Volume,
+            at: to_at(s0),
+            value: duck_v,
+            ease: KeyEase::IN_OUT,
+        });
+        commands.push(Command::SetClipKey {
+            clip_id: music_clip_id.to_owned(),
+            property: KeyProperty::Volume,
+            at: to_at(s1),
+            value: duck_v,
+            ease: KeyEase::LINEAR,
+        });
+        let post = (s1 + ramp_up).min(m_end);
+        if post > s1 + 0.02 {
+            commands.push(Command::SetClipKey {
+                clip_id: music_clip_id.to_owned(),
+                property: KeyProperty::Volume,
+                at: to_at(post),
+                value: base_v,
+                ease: KeyEase::IN_OUT,
+            });
+        }
+    }
+    commands
+}
+
 /// Parses a natural-language Vietnamese or English command (with or without a
 /// leading `/`) into a structured [`CopilotAction`].
 pub fn parse_copilot_prompt(prompt: &str) -> Option<CopilotAction> {
@@ -1765,6 +2290,16 @@ pub fn parse_copilot_prompt(prompt: &str) -> Option<CopilotAction> {
     }
 
     // 6. Speed changes ("tăng tốc 1.5x", "speed 2x", "chậm 0.5x"):
+    if lower.contains("dìm nhạc")
+        || lower.contains("dim nhac")
+        || lower.contains("hạ nhạc")
+        || lower.contains("ha nhac")
+        || lower.contains("auto duck")
+        || lower.contains("duck music")
+    {
+        return Some(CopilotAction::AutoDuck);
+    }
+
     if lower.contains("tăng tốc")
         || lower.contains("tang toc")
         || lower.contains("chậm")
@@ -1864,7 +2399,8 @@ pub fn copilot_timeline_commands(
         | CopilotAction::RemoveFillers { .. }
         | CopilotAction::TranscriptCut { .. }
         | CopilotAction::AutoShorts { .. }
-        | CopilotAction::BeatMontage => Vec::new(),
+        | CopilotAction::BeatMontage
+        | CopilotAction::AutoDuck => Vec::new(),
     }
 }
 
@@ -2425,5 +2961,35 @@ mod tests {
                 CopilotAction::RemoveGaps,
             ]
         );
+    }
+
+    #[test]
+    fn srt_and_vtt_bilingual_subtitles_roundtrip_and_convert_to_clips() {
+        let srt = "\u{feff}1\r\n00:00:01,250 --> 00:00:03,750\r\n<i>Hello everyone!</i>\r\nXin chào mọi người!\r\n\r\n2\r\n00:00:04,000 --> 00:00:06,500\r\n{\\an8}Welcome to Chill Studio\r\n";
+        let cues = import_subtitles(srt);
+        assert_eq!(cues.len(), 2);
+        assert!((cues[0].0 - 1.25).abs() < 1e-3);
+        assert!((cues[0].1 - 3.75).abs() < 1e-3);
+        assert_eq!(cues[0].2, "Hello everyone!\nXin chào mọi người!");
+        assert_eq!(cues[1].2, "Welcome to Chill Studio");
+
+        let cmds = imported_subtitle_commands(
+            &cues,
+            0.0,
+            CaptionStyleMode::Karaoke,
+            0.35,
+            0.05,
+            None,
+        );
+        assert_eq!(cmds.len(), 2);
+        let mut editor = crate::Editor::new(Project::new("SubTest"));
+        editor.apply(Command::Batch { commands: cmds }).unwrap();
+        let exported_vtt = export_vtt(editor.project().active());
+        let reparsed = import_subtitles(&exported_vtt);
+        assert_eq!(reparsed.len(), 2);
+        assert_eq!(reparsed[0].2, "Hello everyone!\nXin chào mọi người!");
+        assert!(is_filler_word("Ừm,"));
+        assert!(is_filler_word("uh..."));
+        assert!(!is_filler_word("studio"));
     }
 }

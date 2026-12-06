@@ -694,6 +694,9 @@ export component PreviewPane inherits Rectangle {
     property <[int]> ratios-w: [1920, 3840, 1080, 1080, 1440, 2560];
     property <[int]> ratios-h: [1080, 2160, 1920, 1080, 1080, 1080];
     property <[string]> ratio-names: ["16:9", "16:9 4K", "9:16", "1:1", "4:3", "21:9"];
+    /// Monitor-only composition & social UI safe zone overlay:
+    /// 0 Off, 1 TikTok UI, 2 Reels/Shorts UI, 3 Rule of Thirds 3x3, 4 Cinema 2.39:1.
+    property <int> safe-zone: 0;
 
     property <float> aspect: root.output-height > 0
         ? root.output-width / root.output-height : 16 / 9;
@@ -936,6 +939,129 @@ export component PreviewPane inherits Rectangle {
                     source: root.frame;
                     image-fit: contain;
                 }
+
+                // Social UI & composition safe-zone guides (monitor-only,
+                // never baked into exported video or saved stills).
+                if root.safe-zone == 1 || root.safe-zone == 2: social-box := Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    property <float> top-frac: root.safe-zone == 1 ? 0.10 : 0.12;
+                    property <float> bot-frac: root.safe-zone == 1 ? 0.20 : 0.22;
+                    property <float> right-frac: root.safe-zone == 1 ? 0.16 : 0.15;
+                    property <color> hazard: #ff4d6d.with-alpha(0.18);
+                    property <color> guide-line: #ffffff.with-alpha(0.55);
+
+                    // Top app bar zone
+                    Rectangle {
+                        x: 0;
+                        y: 0;
+                        width: social-box.width;
+                        height: social-box.height * social-box.top-frac;
+                        background: social-box.hazard;
+                    }
+                    Rectangle {
+                        x: 0;
+                        y: social-box.height * social-box.top-frac;
+                        width: social-box.width;
+                        height: 1px;
+                        background: social-box.guide-line;
+                    }
+
+                    // Bottom caption & audio marquee zone
+                    Rectangle {
+                        x: 0;
+                        y: social-box.height * (1.0 - social-box.bot-frac);
+                        width: social-box.width;
+                        height: social-box.height * social-box.bot-frac;
+                        background: social-box.hazard;
+                    }
+                    Rectangle {
+                        x: 0;
+                        y: social-box.height * (1.0 - social-box.bot-frac);
+                        width: social-box.width;
+                        height: 1px;
+                        background: social-box.guide-line;
+                    }
+
+                    // Right interaction rail (avatar, like, comment, share)
+                    Rectangle {
+                        x: social-box.width * (1.0 - social-box.right-frac);
+                        y: social-box.height * 0.34;
+                        width: social-box.width * social-box.right-frac;
+                        height: social-box.height * (1.0 - social-box.bot-frac - 0.34);
+                        background: social-box.hazard;
+                        border-width: 1px;
+                        border-color: social-box.guide-line;
+                    }
+
+                    // Inner title-safe frame
+                    Rectangle {
+                        x: social-box.width * 0.05;
+                        y: social-box.height * social-box.top-frac + 4px;
+                        width: social-box.width * (0.95 - social-box.right-frac);
+                        height: Math.max(0px, social-box.height * (1.0 - social-box.top-frac - social-box.bot-frac) - 8px);
+                        border-width: 1px;
+                        border-color: #38e8ff.with-alpha(0.55);
+                        background: transparent;
+                    }
+                }
+
+                // Rule of Thirds 3x3 + centre crosshair
+                if root.safe-zone == 3: grid-box := Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    property <color> grid-col: #ffffff.with-alpha(0.38);
+
+                    Rectangle { x: grid-box.width / 3; y: 0; width: 1px; height: grid-box.height; background: grid-box.grid-col; }
+                    Rectangle { x: grid-box.width * 2 / 3; y: 0; width: 1px; height: grid-box.height; background: grid-box.grid-col; }
+                    Rectangle { x: 0; y: grid-box.height / 3; width: grid-box.width; height: 1px; background: grid-box.grid-col; }
+                    Rectangle { x: 0; y: grid-box.height * 2 / 3; width: grid-box.width; height: 1px; background: grid-box.grid-col; }
+                    Rectangle { x: grid-box.width / 2 - 8px; y: grid-box.height / 2; width: 17px; height: 1px; background: Theme.accent.with-alpha(0.75); }
+                    Rectangle { x: grid-box.width / 2; y: grid-box.height / 2 - 8px; width: 1px; height: 17px; background: Theme.accent.with-alpha(0.75); }
+                }
+
+                // Anamorphic Cinema 2.39:1 matte guides
+                if root.safe-zone == 4: scope-box := Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    property <length> scope-h: scope-box.width / 2.39;
+                    property <length> bar-h: Math.max(0px, (scope-box.height - scope-box.scope-h) / 2);
+
+                    if scope-box.bar-h > 0px: Rectangle {
+                        x: 0;
+                        y: 0;
+                        width: scope-box.width;
+                        height: scope-box.bar-h;
+                        background: #000000.with-alpha(0.68);
+                    }
+                    if scope-box.bar-h > 0px: Rectangle {
+                        x: 0;
+                        y: scope-box.bar-h;
+                        width: scope-box.width;
+                        height: 1px;
+                        background: #ffffff.with-alpha(0.5);
+                    }
+                    if scope-box.bar-h > 0px: Rectangle {
+                        x: 0;
+                        y: scope-box.height - scope-box.bar-h;
+                        width: scope-box.width;
+                        height: scope-box.bar-h;
+                        background: #000000.with-alpha(0.68);
+                    }
+                    if scope-box.bar-h > 0px: Rectangle {
+                        x: 0;
+                        y: scope-box.height - scope-box.bar-h - 1px;
+                        width: scope-box.width;
+                        height: 1px;
+                        background: #ffffff.with-alpha(0.5);
+                    }
+                }
             }
 
             // The selection, over the stage and the same size as it. A
@@ -1124,6 +1250,22 @@ export component PreviewPane inherits Rectangle {
                     horizontal-stretch: 1;
                     spacing: 6px;
                     alignment: end;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Select {
+                            snug: true;
+                            width: self.natural-width;
+                            current <=> root.safe-zone;
+                            options: [
+                                I18n.t("previewPane.guidesOff"),
+                                "TikTok UI",
+                                "Reels / Shorts",
+                                I18n.t("previewPane.grid3x3"),
+                                "2.39:1 Scope",
+                            ];
+                        }
+                    }
 
                     VerticalLayout {
                         alignment: center;

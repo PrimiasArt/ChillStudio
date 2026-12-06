@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "deesser=i=0.35,equalizer=f=9200:t=q:w=0.9:g=5.10,alimiter=limit=0.95"
+
+[[case]]
+name = "minimum"
+at = "min"
+chain = "deesser=i=0.35,equalizer=f=9200:t=q:w=0.9:g=2.10,alimiter=limit=0.95"
+
+[[case]]
+name = "maximum"
+at = "max"
+chain = "deesser=i=0.35,equalizer=f=9200:t=q:w=0.9:g=7.50,alimiter=limit=0.95"

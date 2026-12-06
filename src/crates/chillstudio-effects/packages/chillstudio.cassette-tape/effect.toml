@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.cassette-tape"
+name = "90s Cassette Deck"
+kind = "audio"
+category = "Tone"
+order = 63
+intensity = "flutter"
+description = "Warm analog cassette saturation with subtle wow-and-flutter drift."
+
+[[param]]
+key = "flutter"
+label = "Tape Wear"
+min = 10.0
+max = 100.0
+default = 50.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "highpass=f=95,lowpass=f=7600,equalizer=f=220:t=q:w=1.2:g=2.8,flanger=delay=1:depth={fixed(0.5 + flutter / 100 * 2.5, 2)}:speed=0.45,alimiter=limit=0.94"

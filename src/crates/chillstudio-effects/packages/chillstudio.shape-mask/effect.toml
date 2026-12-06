@@ -1,0 +1,101 @@
+format = 2
+
+[effect]
+id = "chillstudio.shape-mask"
+name = "Geometric Shape Mask"
+kind = "effect"
+category = "Cutout"
+shelves = ["Featured"]
+order = 4
+version = 1
+intensity = "amount"
+aliases = ["mask", "shape-mask", "split-mask", "circle-mask"]
+description = "CapCut-style geometric mask (Linear Split, Mirror Band, Circle, Rounded Rectangle, Heart, 5-Point Star) with position, rotation, feather, and invert controls."
+
+[[param]]
+key = "amount"
+label = "Strength"
+min = 0
+max = 100
+default = 100
+step = 1
+unit = "%"
+
+[[param]]
+key = "shape"
+label = "Mask Shape"
+type = "enum"
+min = 0
+max = 5
+default = 2
+step = 1
+values = [0, 1, 2, 3, 4, 5]
+labels = ["Linear Split", "Mirror Band", "Circle", "Rectangle", "Heart", "Star"]
+
+[[param]]
+key = "size"
+label = "Mask Size"
+min = 5
+max = 200
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "feather"
+label = "Feather"
+min = 0
+max = 100
+default = 8
+step = 1
+unit = "%"
+
+[[param]]
+key = "cx"
+label = "Center X"
+min = -50
+max = 50
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "cy"
+label = "Center Y"
+min = -50
+max = 50
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "angle"
+label = "Rotation"
+min = -180
+max = 180
+default = 0
+step = 1
+unit = "°"
+
+[[param]]
+key = "roundness"
+label = "Corner Radius"
+min = 0
+max = 100
+default = 25
+step = 1
+unit = "%"
+
+[[param]]
+key = "invert"
+label = "Invert Mask"
+type = "enum"
+min = 0
+max = 1
+default = 0
+step = 1
+values = [0, 1]
+labels = ["Keep Inside", "Keep Outside"]
+
+[wgsl]
+entry = "effect.wgsl"

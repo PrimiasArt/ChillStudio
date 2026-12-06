@@ -81,6 +81,10 @@ pub(super) fn apply(
             if let Some(stream) = patch.audio_stream {
                 applied |= assign(&mut clip.audio_stream, stream);
             }
+            if let Some(anim) = patch.clip_anim {
+                let anim = anim.map(ClipAnimation::tidy).filter(|a| !a.is_none());
+                applied |= assign(&mut clip.clip_anim, anim);
+            }
             Ok(Outcome {
                 created_id: None,
                 applied,

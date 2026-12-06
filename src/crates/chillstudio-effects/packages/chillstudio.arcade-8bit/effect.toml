@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.arcade-8bit"
+name = "8-Bit Chiptune Crush"
+kind = "audio"
+category = "Tone"
+order = 64
+intensity = "crush"
+description = "Retro handheld console bit-crushed chiptune sound."
+
+[[param]]
+key = "crush"
+label = "Crush"
+min = 10.0
+max = 100.0
+default = 60.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "highpass=f=180,lowpass=f=6200,acrusher=bits=5:mode=lin:mix={fixed(0.16 + crush / 100 * 0.70, 2)},alimiter=limit=0.88"

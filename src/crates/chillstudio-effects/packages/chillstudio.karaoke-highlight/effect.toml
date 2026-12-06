@@ -1,0 +1,62 @@
+format = 2
+
+[effect]
+id = "chillstudio.karaoke-highlight"
+name = "Karaoke Word Highlight"
+kind = "effect"
+category = "Stylize"
+shelves = ["Featured"]
+order = 2
+version = 1
+intensity = "amount"
+aliases = ["karaoke", "hormozi", "word-highlight"]
+description = "Highlights each word of a title in turn as the clip plays, with Hormozi Gold, Viral Green, Electric Cyan, or Hot Pink active-word colouring."
+
+[[param]]
+key = "amount"
+label = "Strength"
+min = 0
+max = 100
+default = 100
+step = 1
+unit = "%"
+
+[[param]]
+key = "span"
+label = "Phrase Span"
+min = 0.1
+max = 60
+default = 3.0
+step = 0.05
+unit = "s"
+
+[[param]]
+key = "words"
+label = "Word Count"
+min = 1
+max = 32
+default = 4
+step = 1
+
+[[param]]
+key = "tone"
+label = "Highlight Colour"
+type = "enum"
+min = 0
+max = 3
+default = 0
+step = 1
+values = [0, 1, 2, 3]
+labels = ["Hormozi Gold", "Viral Green", "Electric Cyan", "Hot Pink"]
+
+[[param]]
+key = "dim"
+label = "Dim Upcoming"
+min = 0
+max = 70
+default = 35
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

@@ -971,7 +971,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-api",
  "chillstudio-core",
@@ -1004,7 +1004,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-android"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "android-build",
  "android_logger",
@@ -1017,7 +1017,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-api"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "base64 0.22.1",
  "chillstudio-core",
@@ -1033,7 +1033,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-cli"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-api",
  "chillstudio-core",
@@ -1048,11 +1048,11 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-core"
-version = "0.2.8"
+version = "0.2.9"
 
 [[package]]
 name = "chillstudio-effects"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-core",
  "chillstudio-project",
@@ -1064,7 +1064,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-export"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-core",
  "chillstudio-effects",
@@ -1078,7 +1078,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-host"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-core",
  "chillstudio-effects",
@@ -1102,7 +1102,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-media"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-core",
  "ffmpeg-the-third",
@@ -1113,7 +1113,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-project"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-core",
  "serde",
@@ -1123,7 +1123,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-render"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-core",
  "chillstudio-effects",
@@ -1135,7 +1135,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-server"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-api",
  "getrandom 0.3.4",
@@ -1152,7 +1152,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-speech"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "bzip2 0.6.1",
  "chillstudio-host",
@@ -1170,7 +1170,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-text"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "fontdb 0.23.0",
  "memmap2",
@@ -1184,7 +1184,7 @@ dependencies = [
 
 [[package]]
 name = "chillstudio-vision"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "chillstudio-core",
  "chillstudio-project",

@@ -19,14 +19,14 @@ import "../../chillstudio-text/fonts/HankenGrotesk-Italic.ttf";
 import { Theme } from "theme/theme.slint";
 import { Bezier, Curves, Fmt, Focus, Payload } from "util.slint";
 import { EffectData } from "demo/effects-panel.slint";
-import { CustomStickerData, MediaFilter, MediaItemData, MediaKind, SourcePreview, TextPresetData } from "workspace/media-pane.slint";
+import { CustomStickerData, MediaFilter, MediaItemData, MediaKind, SfxItemData, SourcePreview, TextPresetData } from "workspace/media-pane.slint";
 import { ContextMenu, MenuItemData, MenuRow } from "primitives/context-menu.slint";
 import { ExportData, ExportDialog, ExportPhase } from "dialogs/export.slint";
 import { ModelData, SettingsData, SettingsDialog, SystemFactData } from "dialogs/settings.slint";
 import { ProjectDialog, ProjectSheetData } from "dialogs/project.slint";
 import { RelinkDialog, RelinkData, MissingMediaItem } from "dialogs/relink.slint";
 import { ConfirmData, ConfirmDialog } from "dialogs/confirm.slint";
-import { CaptionsDialog, CaptionsSheetData } from "dialogs/captions.slint";
+import { CaptionsDialog, CaptionsSheetData, TranscriptChipData } from "dialogs/captions.slint";
 import { SpeechDialog, SpeechSheetData } from "dialogs/speech.slint";
 import { DockDivider, DockSide, SeatBox } from "dock.slint";
 import { Editor } from "editor.slint";
@@ -56,13 +56,13 @@ export {
     Curves, Fmt, Focus, Payload, Theme, Bezier, Editor, I18n,
     AppliedEntryData, AppliedParamData, CatalogueEntryData, Library, LibraryViewData, ParamFormat,
     DockDivider, DockSide, PaneKind, SeatBox,
-    EffectData, FontSearch, Meters, CustomStickerData, MediaFilter, MediaItemData, MediaKind, SourcePreview, TextPresetData,
+    EffectData, FontSearch, Meters, CustomStickerData, MediaFilter, MediaItemData, MediaKind, SfxItemData, SourcePreview, TextPresetData,
     ClipData, ClipField, ClipKeyData, ClipKind, ClipTextField, DropData, Keyframes,
     KeyEditor, KeyMarkData, KeyRowData,
     SelectedClipData, SelectedTransitionData, StageGuideData, StageItemData, TextAlignment, TimelineTabData,
     TimelineTool, TrackData, TrackSize, MenuItemData, MenuRow, ExportData, ExportPhase, ModelData, SettingsData,
     ChipOption, RecentProjectData, StartData, SystemFactData, ToastData, ProjectSheetData,
-    CaptionsSheetData, SpeechSheetData,
+    CaptionsSheetData, SpeechSheetData, TranscriptChipData,
 }
 
 export component App inherits Window {
@@ -293,6 +293,14 @@ export component App inherits Window {
     callback captions-model-changed(index: int);
     callback captions-placement-changed(index: int);
     callback captions-size-changed(index: int);
+    callback captions-style-mode-changed(index: int);
+    callback captions-import-subtitles();
+    callback captions-export-subtitles();
+    callback captions-scan-transcript();
+    callback captions-chip-clicked(index: int);
+    callback captions-mark-fillers();
+    callback captions-punch-in-toggled(on: bool);
+    callback captions-apply-chip-cuts();
     callback captions-begin();
     callback captions-cancel();
 
@@ -466,6 +474,16 @@ export component App inherits Window {
             keys: @keys(Control + B);
             enabled: !root.on-start;
             activated => { Editor.shortcut("split"); }
+        }
+        KeyBinding {
+            keys: @keys(Alt + G);
+            enabled: !root.on-start && !root.sheet-open;
+            activated => { Editor.shortcut("compound"); }
+        }
+        KeyBinding {
+            keys: @keys(Alt + Shift + G);
+            enabled: !root.on-start && !root.sheet-open;
+            activated => { Editor.shortcut("unpack-compound"); }
         }
         KeyBinding {
             keys: @keys(Control + A);
@@ -890,6 +908,14 @@ export component App inherits Window {
         model-changed(index) => { root.captions-model-changed(index); }
         placement-changed(index) => { root.captions-placement-changed(index); }
         size-changed(index) => { root.captions-size-changed(index); }
+        style-mode-changed(index) => { root.captions-style-mode-changed(index); }
+        import-subtitles => { root.captions-import-subtitles(); }
+        export-subtitles => { root.captions-export-subtitles(); }
+        scan-transcript => { root.captions-scan-transcript(); }
+        chip-clicked(index) => { root.captions-chip-clicked(index); }
+        mark-fillers => { root.captions-mark-fillers(); }
+        punch-in-toggled(on) => { root.captions-punch-in-toggled(on); }
+        apply-chip-cuts => { root.captions-apply-chip-cuts(); }
         begin => { root.captions-begin(); }
         cancel => { root.captions-cancel(); }
     }

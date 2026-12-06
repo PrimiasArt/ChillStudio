@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.cave-reverb"
+name = "Deep Cavern"
+kind = "audio"
+category = "Space"
+order = 67
+intensity = "size"
+description = "Vast underground stone cavern multi-tap echo."
+
+[[param]]
+key = "size"
+label = "Cavern Depth"
+min = 10.0
+max = 100.0
+default = 60.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "lowpass=f=6500,aecho=0.8:0.86:170|330:{fixed(0.20 + size / 100 * 0.45, 2)}|{fixed(0.12 + size / 100 * 0.30, 2)},alimiter=limit=0.93"

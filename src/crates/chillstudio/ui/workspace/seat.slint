@@ -158,6 +158,13 @@ export component Seat inherits Rectangle {
             apply-audio(id) => { Editor.library-apply-audio(id); }
             save-template => { Editor.library-save-template(); }
             apply-starter-template(id) => { Editor.library-apply-starter-template(id); }
+            sfx-items: Editor.sfx-items;
+            sfx-category: Editor.sfx-category;
+            sfx-query: Editor.sfx-query;
+            sfx-category-changed(cat) => { Editor.library-sfx-category(cat); }
+            sfx-query-changed(q) => { Editor.library-sfx-query(q); }
+            audition-sfx(id) => { Editor.library-audition-sfx(id); }
+            place-sfx(id) => { Editor.library-place-sfx(id); }
             import-lut => { Editor.library-import-lut(); }
             reload-packages => { Editor.library-reload-packages(); }
         }
@@ -283,6 +290,7 @@ export component Seat inherits Rectangle {
             cutout-subject(index) => { Editor.cutout-subject(index); }
             cutout-clear => { Editor.cutout-clear(); }
             clip-enhance-set(on) => { Editor.clip-enhance-set(on); }
+            auto-duck => { Editor.clip-auto-duck(); }
             transition-remove => { Editor.transition-remove(); }
             transition-duration-set(seconds) => { Editor.transition-duration-set(seconds); }
 
@@ -306,6 +314,8 @@ export component Seat inherits Rectangle {
             font-families: Editor.font-families;
             import-font => { Editor.import-font(); }
             text-style-default => { Editor.text-style-default(); }
+            text-place-behind-subject => { Editor.text-place-behind-subject(); }
+            clip-motion-track => { Editor.clip-motion-track(); }
         }
 
     // Declared before the views, so anything inside one of them that takes

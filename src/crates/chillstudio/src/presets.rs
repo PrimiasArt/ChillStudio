@@ -110,6 +110,10 @@ struct PresetStyle {
     tracking: Option<f64>,
     max_width: Option<f64>,
     max_height: Option<f64>,
+    glow_strength: Option<f64>,
+    glow_color: Option<String>,
+    curve: Option<f64>,
+    karaoke: Option<u8>,
 }
 
 impl PresetStyle {
@@ -153,6 +157,10 @@ impl PresetStyle {
             tracking: self.tracking.unwrap_or(0.0),
             max_width: self.max_width.unwrap_or(0.0).max(0.0),
             max_height: self.max_height.unwrap_or(0.0).max(0.0),
+            glow_strength: self.glow_strength.unwrap_or(0.0).clamp(0.0, 1.0),
+            glow_color: self.glow_color.unwrap_or_default(),
+            curve: self.curve.unwrap_or(0.0).clamp(-1.0, 1.0),
+            karaoke: self.karaoke.unwrap_or(0).min(5),
         }
     }
 }

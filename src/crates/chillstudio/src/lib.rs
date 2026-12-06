@@ -334,6 +334,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: bool) -> Result<(), slint::
         editor.set_style_presets(ModelRc::from(models.style_presets.clone()));
         editor.set_language_presets(ModelRc::from(models.language_presets.clone()));
         editor.set_custom_stickers(ModelRc::from(models.custom_stickers.clone()));
+        editor.set_sfx_items(ModelRc::from(models.sfx_items.clone()));
         editor.set_font_families(ModelRc::from(models.font_families.clone()));
         app.global::<FontSearch>()
             .set_matches(ModelRc::from(models.font_matches.clone()));
@@ -741,6 +742,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: bool) -> Result<(), slint::
     editor.on_text_style_default(on_window!(|state| {
         state.use_title_style_for_new();
     }));
+    editor.on_text_place_behind_subject(on_window!(|state| {
+        state.place_text_behind_subject(None);
+    }));
+    editor.on_clip_motion_track(on_window!(|state| {
+        state.motion_track_selected(None);
+    }));
     editor.on_import_font(|| {
         Shell::with(|shell, _| {
             if shell.studio.borrow().session.is_none() {
@@ -805,6 +812,21 @@ fn start(project: Option<std::path::PathBuf>, smoke: bool) -> Result<(), slint::
     }));
     editor.on_library_apply_starter_template(on_window!(|state, id: SharedString| {
         state.apply_starter_template(id.as_str());
+    }));
+    editor.on_library_sfx_category(on_window!(|state, category: i32| {
+        state.set_sfx_category(category);
+    }));
+    editor.on_library_sfx_query(on_window!(|state, query: SharedString| {
+        state.set_sfx_query(query.as_str());
+    }));
+    editor.on_library_audition_sfx(on_window!(|state, id: SharedString| {
+        state.audition_sfx(id.as_str());
+    }));
+    editor.on_library_place_sfx(on_window!(|state, id: SharedString| {
+        state.place_sfx(id.as_str());
+    }));
+    editor.on_clip_auto_duck(on_window!(|state| {
+        state.auto_duck_selected();
     }));
     // Nothing borrowed: the dialog is asked on a turn of its own, and the
     // files it answers with are imported there; see `host::after_dialog`.
@@ -1647,6 +1669,30 @@ fn start(project: Option<std::path::PathBuf>, smoke: bool) -> Result<(), slint::
     }));
     app.on_captions_size_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Captions(CaptionsMsg::SizeChanged(index)));
+    }));
+    app.on_captions_style_mode_changed(on_window!(|state, index: i32| {
+        state.handle(Msg::Captions(CaptionsMsg::StyleModeChanged(index)));
+    }));
+    app.on_captions_import_subtitles(on_window!(|state| {
+        state.handle(Msg::Captions(CaptionsMsg::ImportSubtitles));
+    }));
+    app.on_captions_export_subtitles(on_window!(|state| {
+        state.handle(Msg::Captions(CaptionsMsg::ExportSubtitles));
+    }));
+    app.on_captions_scan_transcript(on_window!(|state| {
+        state.handle(Msg::Captions(CaptionsMsg::ScanTranscript));
+    }));
+    app.on_captions_chip_clicked(on_window!(|state, index: i32| {
+        state.handle(Msg::Captions(CaptionsMsg::ChipClicked(index)));
+    }));
+    app.on_captions_mark_fillers(on_window!(|state| {
+        state.handle(Msg::Captions(CaptionsMsg::MarkFillers));
+    }));
+    app.on_captions_punch_in_toggled(on_window!(|state, on: bool| {
+        state.handle(Msg::Captions(CaptionsMsg::PunchInToggled(on)));
+    }));
+    app.on_captions_apply_chip_cuts(on_window!(|state| {
+        state.handle(Msg::Captions(CaptionsMsg::ApplyChipCuts));
     }));
     app.on_captions_begin(on_window!(|state| {
         state.handle(Msg::Captions(CaptionsMsg::Begin));

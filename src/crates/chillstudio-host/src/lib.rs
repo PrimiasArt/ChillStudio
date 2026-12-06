@@ -41,9 +41,11 @@ pub mod record;
 pub mod reframe;
 pub mod reverse;
 pub mod session;
+pub mod sfx;
 pub mod stickers;
 pub mod templates;
 pub mod titles;
+pub mod tracker;
 pub mod updates;
 
 pub use brush::{Brushes, RegionRequest};

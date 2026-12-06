@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "highpass=f=65,deesser=i=0.45,equalizer=f=135:t=q:w=1.1:g=3.60,equalizer=f=7800:t=q:w=1.0:g=4.70,acompressor=threshold=0.25:ratio=2.8:attack=10:release=120,alimiter=limit=0.95"
+
+[[case]]
+name = "minimum"
+at = "min"
+chain = "highpass=f=65,deesser=i=0.45,equalizer=f=135:t=q:w=1.1:g=1.85,equalizer=f=7800:t=q:w=1.0:g=2.45,acompressor=threshold=0.25:ratio=2.8:attack=10:release=120,alimiter=limit=0.95"
+
+[[case]]
+name = "maximum"
+at = "max"
+chain = "highpass=f=65,deesser=i=0.45,equalizer=f=135:t=q:w=1.1:g=5.00,equalizer=f=7800:t=q:w=1.0:g=6.50,acompressor=threshold=0.25:ratio=2.8:attack=10:release=120,alimiter=limit=0.95"

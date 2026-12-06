@@ -179,7 +179,9 @@ pub fn export_base(clip: &chillstudio_project::model::Clip, property: KeyPropert
     }
 }
 
-/// The keys the engine plays: the clip's own, property by property.
+/// The keys the engine plays: the clip's own, property by property, plus
+/// any relative `In` / `Out` / `Loop` preset curves from [`chillstudio_project::model::Clip::clip_anim`]
+/// on properties the user has not keyed manually.
 pub fn export_keys(clip: &chillstudio_project::model::Clip) -> Vec<ExportKey> {
     let mut out = Vec::new();
     for property in KeyProperty::ALL {
@@ -193,7 +195,298 @@ pub fn export_keys(clip: &chillstudio_project::model::Clip) -> Vec<ExportKey> {
             ease: key.ease.sane().0,
         }));
     }
+    out.extend(synthesize_clip_anim_keys(clip));
     out
+}
+
+/// Synthesises relative [`ExportKey`] tracks for CapCut-style `In` / `Out` / `Loop`
+/// preset animations on any property the user has not manually keyed.
+pub fn synthesize_clip_anim_keys(clip: &chillstudio_project::model::Clip) -> Vec<ExportKey> {
+    let Some(anim) = clip.clip_anim.as_ref().filter(|a| !a.is_none()) else {
+        return Vec::new();
+    };
+    let dur = clip.duration.max(0.05);
+    let in_f = if anim.enter.is_empty() {
+        0.0
+    } else {
+        (anim.enter_duration / dur).clamp(0.02, 0.48)
+    };
+    let out_f = if anim.exit.is_empty() {
+        0.0
+    } else {
+        (anim.exit_duration / dur).clamp(0.02, 0.48)
+    };
+    let out_start = (1.0 - out_f).max(in_f);
+
+    const LINEAR: [f64; 4] = [0.0, 0.0, 1.0, 1.0];
+    const EASE_OUT: [f64; 4] = [0.0, 0.0, 0.58, 1.0];
+    const EASE_IN: [f64; 4] = [0.42, 0.0, 1.0, 1.0];
+    const EASE_IN_OUT: [f64; 4] = [0.42, 0.0, 0.58, 1.0];
+
+    let mut keys = Vec::new();
+    let push = |keys: &mut Vec<ExportKey>, prop: KeyProperty, at: f64, value: f64, ease: [f64; 4]| {
+        if !clip.is_keyed(prop) {
+            keys.push(ExportKey {
+                property: prop.name().to_owned(),
+                at: at.clamp(0.0, 1.0),
+                value,
+                ease,
+            });
+        }
+    };
+
+    // ── 1. Entrance (`0.0 .. in_f`) ──
+    if in_f > 0.0 {
+        let fade_end = (in_f * 0.65).max(0.01);
+        match anim.enter.as_str() {
+            "fade-in" => {
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, in_f, 1.0, EASE_OUT);
+            }
+            "pop-bounce" => {
+                push(&mut keys, KeyProperty::Scale, 0.0, 0.42, LINEAR);
+                push(&mut keys, KeyProperty::Scale, in_f * 0.68, 1.12, EASE_OUT);
+                push(&mut keys, KeyProperty::Scale, in_f, 1.0, EASE_IN_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            "zoom-in" => {
+                push(&mut keys, KeyProperty::Scale, 0.0, 0.18, LINEAR);
+                push(&mut keys, KeyProperty::Scale, in_f, 1.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            "zoom-drop" => {
+                push(&mut keys, KeyProperty::Scale, 0.0, 1.65, LINEAR);
+                push(&mut keys, KeyProperty::Scale, in_f, 1.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            "slide-up" => {
+                push(&mut keys, KeyProperty::OffsetY, 0.0, 0.14, LINEAR);
+                push(&mut keys, KeyProperty::OffsetY, in_f, 0.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            "slide-down" => {
+                push(&mut keys, KeyProperty::OffsetY, 0.0, -0.14, LINEAR);
+                push(&mut keys, KeyProperty::OffsetY, in_f, 0.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            "slide-left" => {
+                push(&mut keys, KeyProperty::OffsetX, 0.0, 0.22, LINEAR);
+                push(&mut keys, KeyProperty::OffsetX, in_f, 0.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            "slide-right" => {
+                push(&mut keys, KeyProperty::OffsetX, 0.0, -0.22, LINEAR);
+                push(&mut keys, KeyProperty::OffsetX, in_f, 0.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            "spin-in" => {
+                push(&mut keys, KeyProperty::Rotation, 0.0, -180.0, LINEAR);
+                push(&mut keys, KeyProperty::Rotation, in_f, 0.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Scale, 0.0, 0.22, LINEAR);
+                push(&mut keys, KeyProperty::Scale, in_f, 1.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            "elastic-up" => {
+                push(&mut keys, KeyProperty::OffsetY, 0.0, 0.18, LINEAR);
+                push(&mut keys, KeyProperty::OffsetY, in_f * 0.72, -0.025, EASE_OUT);
+                push(&mut keys, KeyProperty::OffsetY, in_f, 0.0, EASE_IN_OUT);
+                push(&mut keys, KeyProperty::Scale, 0.0, 0.85, LINEAR);
+                push(&mut keys, KeyProperty::Scale, in_f * 0.72, 1.06, EASE_OUT);
+                push(&mut keys, KeyProperty::Scale, in_f, 1.0, EASE_IN_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            "whip-tilt" => {
+                push(&mut keys, KeyProperty::Rotation, 0.0, -16.0, LINEAR);
+                push(&mut keys, KeyProperty::Rotation, in_f * 0.75, 3.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Rotation, in_f, 0.0, EASE_IN_OUT);
+                push(&mut keys, KeyProperty::Scale, 0.0, 0.72, LINEAR);
+                push(&mut keys, KeyProperty::Scale, in_f, 1.0, EASE_OUT);
+                push(&mut keys, KeyProperty::Opacity, 0.0, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, fade_end, 1.0, EASE_OUT);
+            }
+            _ => {}
+        }
+    }
+
+    // ── 2. Continuous Loop (`in_f .. out_start`) ──
+    let mid_f = (out_start - in_f).max(0.0);
+    let mid_sec = dur * mid_f;
+    if !anim.loop_id.is_empty() && mid_sec > 0.06 {
+        let period = anim.loop_duration.clamp(0.15, 8.0);
+        let cycles = ((mid_sec / period).round() as usize).clamp(1, 64);
+        let step_f = mid_f / cycles as f64;
+        match anim.loop_id.as_str() {
+            "pulse" => {
+                push(&mut keys, KeyProperty::Scale, in_f, 1.0, LINEAR);
+                for c in 0..cycles {
+                    let c0 = in_f + c as f64 * step_f;
+                    push(&mut keys, KeyProperty::Scale, c0 + step_f * 0.5, 1.075, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::Scale, c0 + step_f, 1.0, EASE_IN_OUT);
+                }
+            }
+            "heartbeat" => {
+                push(&mut keys, KeyProperty::Scale, in_f, 1.0, LINEAR);
+                for c in 0..cycles {
+                    let c0 = in_f + c as f64 * step_f;
+                    push(&mut keys, KeyProperty::Scale, c0 + step_f * 0.18, 1.14, EASE_OUT);
+                    push(&mut keys, KeyProperty::Scale, c0 + step_f * 0.34, 1.02, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::Scale, c0 + step_f * 0.52, 1.09, EASE_OUT);
+                    push(&mut keys, KeyProperty::Scale, c0 + step_f * 0.78, 1.0, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::Scale, c0 + step_f, 1.0, LINEAR);
+                }
+            }
+            "pendulum" => {
+                push(&mut keys, KeyProperty::Rotation, in_f, 0.0, LINEAR);
+                for c in 0..cycles {
+                    let c0 = in_f + c as f64 * step_f;
+                    push(&mut keys, KeyProperty::Rotation, c0 + step_f * 0.25, -7.5, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::Rotation, c0 + step_f * 0.75, 7.5, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::Rotation, c0 + step_f, 0.0, EASE_IN_OUT);
+                }
+            }
+            "float" => {
+                push(&mut keys, KeyProperty::OffsetY, in_f, 0.0, LINEAR);
+                for c in 0..cycles {
+                    let c0 = in_f + c as f64 * step_f;
+                    push(&mut keys, KeyProperty::OffsetY, c0 + step_f * 0.25, -0.022, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::OffsetY, c0 + step_f * 0.75, 0.022, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::OffsetY, c0 + step_f, 0.0, EASE_IN_OUT);
+                }
+            }
+            "bounce-loop" => {
+                push(&mut keys, KeyProperty::OffsetY, in_f, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Scale, in_f, 1.0, LINEAR);
+                for c in 0..cycles {
+                    let c0 = in_f + c as f64 * step_f;
+                    push(&mut keys, KeyProperty::OffsetY, c0 + step_f * 0.45, -0.045, EASE_OUT);
+                    push(&mut keys, KeyProperty::OffsetY, c0 + step_f, 0.0, EASE_IN);
+                    push(&mut keys, KeyProperty::Scale, c0 + step_f * 0.45, 1.04, EASE_OUT);
+                    push(&mut keys, KeyProperty::Scale, c0 + step_f, 1.0, EASE_IN);
+                }
+            }
+            "jiggle" => {
+                push(&mut keys, KeyProperty::Rotation, in_f, 0.0, LINEAR);
+                for c in 0..cycles {
+                    let c0 = in_f + c as f64 * step_f;
+                    push(&mut keys, KeyProperty::Rotation, c0 + step_f * 0.20, -4.5, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::Rotation, c0 + step_f * 0.40, 4.5, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::Rotation, c0 + step_f * 0.60, -3.0, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::Rotation, c0 + step_f * 0.80, 3.0, EASE_IN_OUT);
+                    push(&mut keys, KeyProperty::Rotation, c0 + step_f, 0.0, EASE_IN_OUT);
+                }
+            }
+            "shake" => {
+                push(&mut keys, KeyProperty::OffsetX, in_f, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::OffsetY, in_f, 0.0, LINEAR);
+                for c in 0..cycles {
+                    let c0 = in_f + c as f64 * step_f;
+                    push(&mut keys, KeyProperty::OffsetX, c0 + step_f * 0.20, -0.012, LINEAR);
+                    push(&mut keys, KeyProperty::OffsetX, c0 + step_f * 0.45, 0.012, LINEAR);
+                    push(&mut keys, KeyProperty::OffsetX, c0 + step_f * 0.72, -0.008, LINEAR);
+                    push(&mut keys, KeyProperty::OffsetX, c0 + step_f, 0.0, LINEAR);
+                    push(&mut keys, KeyProperty::OffsetY, c0 + step_f * 0.25, 0.010, LINEAR);
+                    push(&mut keys, KeyProperty::OffsetY, c0 + step_f * 0.55, -0.010, LINEAR);
+                    push(&mut keys, KeyProperty::OffsetY, c0 + step_f * 0.80, 0.006, LINEAR);
+                    push(&mut keys, KeyProperty::OffsetY, c0 + step_f, 0.0, LINEAR);
+                }
+            }
+            "flicker" => {
+                push(&mut keys, KeyProperty::Opacity, in_f, 1.0, LINEAR);
+                for c in 0..cycles {
+                    let c0 = in_f + c as f64 * step_f;
+                    push(&mut keys, KeyProperty::Opacity, c0 + step_f * 0.25, 0.52, LINEAR);
+                    push(&mut keys, KeyProperty::Opacity, c0 + step_f * 0.50, 1.0, LINEAR);
+                    push(&mut keys, KeyProperty::Opacity, c0 + step_f * 0.75, 0.72, LINEAR);
+                    push(&mut keys, KeyProperty::Opacity, c0 + step_f, 1.0, LINEAR);
+                }
+            }
+            "spin-loop" => {
+                push(&mut keys, KeyProperty::Rotation, in_f, 0.0, LINEAR);
+                push(
+                    &mut keys,
+                    KeyProperty::Rotation,
+                    out_start,
+                    360.0 * cycles as f64,
+                    LINEAR,
+                );
+            }
+            _ => {}
+        }
+    }
+
+    // ── 3. Exit (`out_start .. 1.0`) ──
+    if out_f > 0.0 {
+        let fade_start = out_start + out_f * 0.30;
+        match anim.exit.as_str() {
+            "fade-out" => {
+                push(&mut keys, KeyProperty::Opacity, out_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, 1.0, 0.0, EASE_IN);
+            }
+            "pop-out" => {
+                push(&mut keys, KeyProperty::Scale, out_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Scale, out_start + out_f * 0.30, 1.10, EASE_OUT);
+                push(&mut keys, KeyProperty::Scale, 1.0, 0.25, EASE_IN);
+                push(&mut keys, KeyProperty::Opacity, fade_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, 1.0, 0.0, EASE_IN);
+            }
+            "zoom-out" => {
+                push(&mut keys, KeyProperty::Scale, out_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Scale, 1.0, 1.65, EASE_IN);
+                push(&mut keys, KeyProperty::Opacity, out_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, 1.0, 0.0, EASE_IN);
+            }
+            "slide-down" => {
+                push(&mut keys, KeyProperty::OffsetY, out_start, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::OffsetY, 1.0, 0.15, EASE_IN);
+                push(&mut keys, KeyProperty::Opacity, fade_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, 1.0, 0.0, EASE_IN);
+            }
+            "slide-up" => {
+                push(&mut keys, KeyProperty::OffsetY, out_start, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::OffsetY, 1.0, -0.15, EASE_IN);
+                push(&mut keys, KeyProperty::Opacity, fade_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, 1.0, 0.0, EASE_IN);
+            }
+            "slide-left" => {
+                push(&mut keys, KeyProperty::OffsetX, out_start, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::OffsetX, 1.0, -0.24, EASE_IN);
+                push(&mut keys, KeyProperty::Opacity, fade_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, 1.0, 0.0, EASE_IN);
+            }
+            "slide-right" => {
+                push(&mut keys, KeyProperty::OffsetX, out_start, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::OffsetX, 1.0, 0.24, EASE_IN);
+                push(&mut keys, KeyProperty::Opacity, fade_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, 1.0, 0.0, EASE_IN);
+            }
+            "spin-out" => {
+                push(&mut keys, KeyProperty::Rotation, out_start, 0.0, LINEAR);
+                push(&mut keys, KeyProperty::Rotation, 1.0, 180.0, EASE_IN);
+                push(&mut keys, KeyProperty::Scale, out_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Scale, 1.0, 0.20, EASE_IN);
+                push(&mut keys, KeyProperty::Opacity, fade_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, 1.0, 0.0, EASE_IN);
+            }
+            "collapse" => {
+                push(&mut keys, KeyProperty::Scale, out_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Scale, 1.0, 0.05, EASE_IN);
+                push(&mut keys, KeyProperty::Opacity, out_start, 1.0, LINEAR);
+                push(&mut keys, KeyProperty::Opacity, 1.0, 0.0, EASE_IN);
+            }
+            _ => {}
+        }
+    }
+
+    keys
 }
 
 /// The clip's gain over its length, as `(fraction, gain)` pairs, or empty
@@ -342,5 +635,31 @@ mod tests {
         // by asking for a timeline that does not exist.
         assert!(flatten_timeline(editor.project(), None).is_empty());
         assert!(flatten_timeline(editor.project(), Some("nope")).len() <= 1);
+    }
+
+    #[test]
+    fn preset_clip_animations_synthesise_enter_loop_and_exit_keys() {
+        let (mut editor, _, clip_id) = project_with_clip();
+        editor
+            .apply(Command::UpdateClip {
+                clip_id: clip_id.clone(),
+                patch: ClipPatch {
+                    clip_anim: Some(Some(chillstudio_project::model::ClipAnimation {
+                        enter: "pop-bounce".to_owned(),
+                        enter_duration: 0.4,
+                        exit: "fade-out".to_owned(),
+                        exit_duration: 0.4,
+                        loop_id: "pendulum".to_owned(),
+                        loop_duration: 1.0,
+                    })),
+                    ..Default::default()
+                },
+            })
+            .expect("applies clip_anim");
+        let flat = flatten_timeline(editor.project(), None);
+        assert_eq!(flat.len(), 1);
+        assert!(flat[0].animation.iter().any(|k| k.property == "scale"));
+        assert!(flat[0].animation.iter().any(|k| k.property == "rotation"));
+        assert!(flat[0].animation.iter().any(|k| k.property == "opacity"));
     }
 }

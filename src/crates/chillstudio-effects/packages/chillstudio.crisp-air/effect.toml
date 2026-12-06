@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.crisp-air"
+name = "Studio Air Sheen"
+kind = "audio"
+category = "Tone"
+order = 66
+intensity = "sheen"
+description = "Adds silky top-octave studio brilliance while taming harsh sibilance."
+
+[[param]]
+key = "sheen"
+label = "Air Sheen"
+min = 10.0
+max = 100.0
+default = 60.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "deesser=i=0.35,equalizer=f=9200:t=q:w=0.9:g={fixed(1.5 + sheen / 100 * 6.0, 2)},alimiter=limit=0.95"

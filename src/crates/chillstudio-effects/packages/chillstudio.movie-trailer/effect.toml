@@ -1,0 +1,23 @@
+[effect]
+id = "chillstudio.movie-trailer"
+name = "Movie Trailer Voice"
+kind = "audio"
+category = "Voice"
+order = 50
+intensity = "depth"
+description = "Deep cinema narrator voice with chest resonance and broadcast compression."
+
+[[param]]
+key = "depth"
+label = "Voice Depth"
+min = 1.0
+max = 6.0
+default = 3.5
+step = 0.5
+unit = "st"
+
+[ffmpeg]
+let = [
+  "ratio = pow(2, (0 - depth) / 12)",
+]
+chain = "aresample=48000,asetrate={fixed(48000 * ratio, 6)},aresample=48000,atempo={fixed(1 / ratio, 8)},equalizer=f=115:t=q:w=1.2:g=4.5,equalizer=f=3200:t=q:w=1.4:g=3.0,acompressor=threshold=0.22:ratio=3.5:attack=12:release=140,alimiter=limit=0.94"

@@ -89,6 +89,13 @@ export struct MediaItemData {
     selected: bool,
 }
 
+export struct SfxItemData {
+    id: string,
+    name: string,
+    duration: string,
+    category: int,
+}
+
 // ── the page strip ───────────────────────────────────────────────────────────
 
 component LibraryTab inherits Rectangle {
@@ -2131,6 +2138,121 @@ component StarterTemplateGrid inherits Rectangle {
     }
 }
 
+component SfxCard inherits Rectangle {
+    in property <SfxItemData> item;
+    callback auditioned();
+    callback placed();
+
+    border-radius: Theme.r-sm;
+    border-width: 1px;
+    border-color: card-touch.has-hover || play-touch.has-hover || add-touch.has-hover
+        ? Theme.line-strong : Theme.line;
+    background: card-touch.has-hover ? Theme.field-hover : Theme.field;
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 8px;
+        alignment: stretch;
+
+        VerticalLayout {
+            alignment: center;
+            play-btn := Rectangle {
+                width: 26px;
+                height: 26px;
+                border-radius: 13px;
+                background: play-touch.has-hover ? Theme.accent : Theme.well;
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: Glyph.volume;
+                    size: 12px;
+                    tint: play-touch.has-hover ? Theme.on-accent : Theme.accent;
+                }
+
+                play-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.auditioned(); }
+                }
+            }
+        }
+
+        mid := Rectangle {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: root.item.name;
+                    color: Theme.fg;
+                    font-size: Theme.fs-sm;
+                    font-weight: Theme.weight-title;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.item.duration;
+                    color: Theme.fg-dim;
+                    font-size: Theme.fs-xs;
+                }
+            }
+            card-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.placed(); }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            add-btn := Rectangle {
+                width: 24px;
+                height: 24px;
+                border-radius: Theme.r-xs;
+                background: add-touch.has-hover ? Theme.accent : Theme.raised;
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: Glyph.plus;
+                    size: 11px;
+                    tint: add-touch.has-hover ? Theme.on-accent : Theme.fg-muted;
+                }
+
+                add-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.placed(); }
+                }
+            }
+        }
+    }
+}
+
+component SfxGrid inherits Rectangle {
+    in property <[SfxItemData]> items;
+    callback auditioned(id: string);
+    callback placed(id: string);
+
+    property <length> gap: 6px;
+    property <length> min-card: 175px;
+    property <int> cols: Math.max(1,
+        Math.floor((root.width + root.gap) / (root.min-card + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    property <length> card-h: 42px;
+    property <int> rows: Math.ceil(root.items.length / root.cols);
+
+    height: root.rows > 0 ? root.rows * (root.card-h + root.gap) - root.gap : 0px;
+
+    for entry[index] in root.items: SfxCard {
+        x: Math.mod(index, root.cols) * (root.card-w + root.gap);
+        y: Math.floor(index / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        item: entry;
+        auditioned => { root.auditioned(entry.id); }
+        placed => { root.placed(entry.id); }
+    }
+}
+
 // ── the pane ─────────────────────────────────────────────────────────────────
 
 // Centred placeholder for a page with nothing on it.
@@ -2251,6 +2373,14 @@ export component MediaPane inherits Rectangle {
     callback save-template();
     /// Templates page: apply one of the 24 built-in starter templates.
     callback apply-starter-template(template-id: string);
+    /// SFX page: 96 built-in Studio Sound Effects, narrowed by category & search.
+    in property <[SfxItemData]> sfx-items;
+    in property <int> sfx-category: 0;
+    in property <string> sfx-query;
+    callback sfx-category-changed(category: int);
+    callback sfx-query-changed(query: string);
+    callback audition-sfx(id: string);
+    callback place-sfx(id: string);
     /// Filters page: bring in `.cube` tables as looks of the user's own.
     callback import-lut();
     /// Effects and Filters pages: read the user's effects folder again.
@@ -2285,6 +2415,7 @@ export component MediaPane inherits Rectangle {
     /// 0 = All 24, 1 = 9:16, 2 = 16:9 YouTube, 3 = Cinema & Vlog, 4 = Promo & Gaming, 5 = My Templates
     property <int> template-category: 0;
     property <bool> templates-open: true;
+    property <bool> sfx-open: true;
     /// The Effects page shows the sound's shelves rather than the
     /// picture's: whichever heading's row was picked last.
     property <bool> audio-shelf;
@@ -2392,6 +2523,12 @@ export component MediaPane inherits Rectangle {
                             label: I18n.t("common.media");
                             current: root.tab == 0;
                             clicked => { root.tab = 0; }
+                        }
+                        LibraryTab {
+                            glyph: Glyph.music;
+                            label: I18n.t("mediaPane.sfx");
+                            current: root.tab == 7;
+                            clicked => { root.tab = 7; }
                         }
                         LibraryTab {
                             glyph: Glyph.text-mark;
@@ -2822,6 +2959,65 @@ export component MediaPane inherits Rectangle {
                             clicked => { root.template-category = 5; }
                         }
                     }
+
+                    if root.tab == 7: VerticalLayout {
+                        spacing: 1px;
+                        CategoryHeading {
+                            height: 26px;
+                            title: I18n.t("mediaPane.sfx");
+                            open: root.sfx-open;
+                            toggled => { root.sfx-open = !root.sfx-open; }
+                        }
+                        if root.sfx-open: CategoryRow {
+                            height: 24px;
+                            label: I18n.t("mediaPane.sfxAll");
+                            count: 96;
+                            current: root.sfx-category == 0;
+                            clicked => { root.sfx-category-changed(0); }
+                        }
+                        if root.sfx-open: CategoryRow {
+                            height: 24px;
+                            label: I18n.t("mediaPane.sfxWhoosh");
+                            count: 18;
+                            current: root.sfx-category == 1;
+                            clicked => { root.sfx-category-changed(1); }
+                        }
+                        if root.sfx-open: CategoryRow {
+                            height: 24px;
+                            label: I18n.t("mediaPane.sfxPopUi");
+                            count: 18;
+                            current: root.sfx-category == 2;
+                            clicked => { root.sfx-category-changed(2); }
+                        }
+                        if root.sfx-open: CategoryRow {
+                            height: 24px;
+                            label: I18n.t("mediaPane.sfxImpacts");
+                            count: 16;
+                            current: root.sfx-category == 3;
+                            clicked => { root.sfx-category-changed(3); }
+                        }
+                        if root.sfx-open: CategoryRow {
+                            height: 24px;
+                            label: I18n.t("mediaPane.sfxGlitch");
+                            count: 16;
+                            current: root.sfx-category == 4;
+                            clicked => { root.sfx-category-changed(4); }
+                        }
+                        if root.sfx-open: CategoryRow {
+                            height: 24px;
+                            label: I18n.t("mediaPane.sfxCartoon");
+                            count: 14;
+                            current: root.sfx-category == 5;
+                            clicked => { root.sfx-category-changed(5); }
+                        }
+                        if root.sfx-open: CategoryRow {
+                            height: 24px;
+                            label: I18n.t("mediaPane.sfxFoley");
+                            count: 14;
+                            current: root.sfx-category == 6;
+                            clicked => { root.sfx-category-changed(6); }
+                        }
+                    }
                 }
             }
 
@@ -3138,6 +3334,31 @@ export component MediaPane inherits Rectangle {
                     if root.template-category == 5: Empty {
                         glyph: Glyph.slot;
                         text: I18n.t("mediaPane.noTemplatesYetMark");
+                    }
+                }
+
+                // SFX: 96 built-in Studio Sound Effects with 1-click speaker preview & timeline insert.
+                if root.tab == 7: VerticalLayout {
+                    padding: 8px;
+                    spacing: 8px;
+
+                    SearchField {
+                        text: root.sfx-query;
+                        placeholder: I18n.t1("common.searchKind", I18n.t("mediaPane.sfx"));
+                        edited(q) => { root.sfx-query-changed(q); }
+                        property <string> held: root.sfx-query;
+                        changed held => { self.text = self.held; }
+                    }
+
+                    if root.sfx-items.length == 0: Empty {
+                        glyph: Glyph.music;
+                        text: I18n.t1("clipInspector.noMatchesThat", I18n.t("mediaPane.sfx"));
+                    }
+
+                    if root.sfx-items.length > 0: SfxGrid {
+                        items: root.sfx-items;
+                        auditioned(id) => { root.audition-sfx(id); }
+                        placed(id) => { root.place-sfx(id); }
                     }
                 }
             }

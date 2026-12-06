@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.asmr-whisper"
+name = "ASMR Close Mic"
+kind = "audio"
+category = "Voice"
+order = 58
+intensity = "air"
+description = "Silky close-mic proximity warmth and crisp breath detail."
+
+[[param]]
+key = "air"
+label = "Intimacy"
+min = 10.0
+max = 100.0
+default = 60.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "highpass=f=65,deesser=i=0.45,equalizer=f=135:t=q:w=1.1:g={fixed(1.5 + air / 100 * 3.5, 2)},equalizer=f=7800:t=q:w=1.0:g={fixed(2.0 + air / 100 * 4.5, 2)},acompressor=threshold=0.25:ratio=2.8:attack=10:release=120,alimiter=limit=0.95"

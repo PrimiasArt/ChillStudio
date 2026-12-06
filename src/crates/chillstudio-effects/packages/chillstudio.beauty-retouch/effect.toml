@@ -1,0 +1,61 @@
+format = 2
+
+[effect]
+id = "chillstudio.beauty-retouch"
+name = "Portrait Beauty Retouch"
+kind = "effect"
+category = "Stylize"
+shelves = ["Featured"]
+order = 5
+version = 1
+intensity = "amount"
+aliases = ["beauty", "skin-smooth", "face-retouch"]
+description = "Edge-preserving bilateral skin frequency smoothing, healthy rosy warmth, teeth/sclera whitening, and crisp eye/hair micro-detail."
+
+[[param]]
+key = "amount"
+label = "Strength"
+min = 0
+max = 100
+default = 75
+step = 1
+unit = "%"
+
+[[param]]
+key = "softness"
+label = "Skin Smooth"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "tone"
+label = "Rosy Glow"
+min = -50
+max = 50
+default = 15
+step = 1
+unit = "%"
+
+[[param]]
+key = "whiten"
+label = "Brighten Teeth & Eyes"
+min = 0
+max = 100
+default = 35
+step = 1
+unit = "%"
+
+[[param]]
+key = "clarity"
+label = "Eye & Hair Detail"
+min = 0
+max = 100
+default = 30
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"

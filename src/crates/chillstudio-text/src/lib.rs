@@ -35,8 +35,8 @@ use std::ops::Range;
 use std::sync::{Arc, Mutex};
 
 use tiny_skia::{
-    Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap,
-    PixmapPaint, Rect, Stroke, Transform,
+    Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, Path, PathBuilder, PathSegment,
+    Pixmap, PixmapPaint, Point, Rect, Stroke, Transform,
 };
 use unicode_bidi::ParagraphBidiInfo;
 use unicode_linebreak::BreakOpportunity;
@@ -104,6 +104,12 @@ pub struct TitleStyle {
     /// own. With a height the block is a box that tall, at least, and the
     /// words sit centred in it.
     pub max_height: f64,
+    /// Luminous neon halo strength around the glyphs (`0.0..=1.0`); zero for none.
+    pub glow_strength: f64,
+    /// Optional hex colour (`#rrggbb`) for the neon halo; empty falls back to [`Self::color`].
+    pub glow_color: String,
+    /// Circular arc bend (`-1.0..=1.0`): positive arches upward, negative smiles downward; zero is flat.
+    pub curve: f64,
 }
 
 /// One word's box in canvas pixels, top-left origin, in reading order
@@ -1443,7 +1449,42 @@ fn paint(
             });
         }
     }
-    let words = words.finish();
+    let curve_amt = (style.curve as f32).clamp(-1.0, 1.0);
+    let words = match words.finish() {
+        Some(flat) if curve_amt.abs() > 0.005 => {
+            let cx = left + box_w * 0.5;
+            let cy_mid = top + words_h * 0.5;
+            let span = words_w.max(em * 1.5);
+            for rect in &mut word_rects {
+                let corners = [
+                    (rect.x as f32, rect.y as f32),
+                    ((rect.x + rect.width as i32) as f32, rect.y as f32),
+                    (rect.x as f32, (rect.y + rect.height as i32) as f32),
+                    (
+                        (rect.x + rect.width as i32) as f32,
+                        (rect.y + rect.height as i32) as f32,
+                    ),
+                ];
+                let mut min_x = f32::INFINITY;
+                let mut min_y = f32::INFINITY;
+                let mut max_x = f32::NEG_INFINITY;
+                let mut max_y = f32::NEG_INFINITY;
+                for (px, py) in corners {
+                    let (wx, wy) = warp_arc_point(px, py, cx, cy_mid, span, curve_amt);
+                    min_x = min_x.min(wx);
+                    min_y = min_y.min(wy);
+                    max_x = max_x.max(wx);
+                    max_y = max_y.max(wy);
+                }
+                rect.x = min_x.floor() as i32;
+                rect.y = min_y.floor() as i32;
+                rect.width = (max_x - min_x).ceil().max(1.0) as u32;
+                rect.height = (max_y - min_y).ceil().max(1.0) as u32;
+            }
+            warp_path_arc(&flat, cx, cy_mid, span, curve_amt).or(Some(flat))
+        }
+        other => other,
+    };
 
     let mut paint = Paint {
         anti_alias: true,
@@ -1491,6 +1532,47 @@ fn paint(
             Transform::identity(),
             None,
         );
+    }
+
+    // Luminous neon glow halo around the glyphs, blurred and composited
+    // beneath the outline and fill.
+    let glow_s = (style.glow_strength as f32).clamp(0.0, 1.0);
+    if glow_s > 0.005
+        && let Some(words) = &words
+        && let Some(mut halo) = Pixmap::new(width, height)
+    {
+        let glow_base = colour(&style.glow_color).unwrap_or(fill);
+        let mut glow_paint = Paint {
+            anti_alias: true,
+            ..Paint::default()
+        };
+        glow_paint.set_color(Color::from_rgba(
+            glow_base.red(),
+            glow_base.green(),
+            glow_base.blue(),
+            (0.88 * glow_s + 0.12).clamp(0.0, 1.0),
+        ).unwrap_or(glow_base));
+        let halo_stroke = Stroke {
+            width: (em * (0.06 + 0.14 * glow_s)).max(2.0),
+            line_join: LineJoin::Round,
+            line_cap: LineCap::Round,
+            ..Stroke::default()
+        };
+        halo.stroke_path(words, &glow_paint, &halo_stroke, Transform::identity(), None);
+        halo.fill_path(words, &glow_paint, FillRule::Winding, Transform::identity(), None);
+        blur(&mut halo, (em * (0.06 + 0.22 * glow_s)).round().max(2.0) as usize);
+        let halo_mix = PixmapPaint {
+            opacity: (glow_s * 0.95).clamp(0.0, 1.0),
+            ..PixmapPaint::default()
+        };
+        canvas.draw_pixmap(0, 0, halo.as_ref(), &halo_mix, Transform::identity(), None);
+        if glow_s > 0.45 {
+            let boost_mix = PixmapPaint {
+                opacity: ((glow_s - 0.45) * 1.3).clamp(0.0, 0.85),
+                ..PixmapPaint::default()
+            };
+            canvas.draw_pixmap(0, 0, halo.as_ref(), &boost_mix, Transform::identity(), None);
+        }
     }
 
     // The outline, under the fill so only its outer half shows - which is
@@ -1580,11 +1662,78 @@ fn paint(
         }
     }
 
+    let (final_w, final_h) = if curve_amt.abs() > 0.005
+        && let Some(words) = &words
+    {
+        let b = words.bounds();
+        (
+            outer_w.max(b.width() + 2.0 * pad_x).round() as u32,
+            outer_h.max(b.height() + 2.0 * pad_y).round() as u32,
+        )
+    } else {
+        (outer_w.round() as u32, outer_h.round() as u32)
+    };
+
     Ok((
         canvas,
-        (outer_w.round() as u32, outer_h.round() as u32, block_dx, 0),
+        (final_w, final_h, block_dx, 0),
         word_rects,
     ))
+}
+
+fn warp_arc_point(px: f32, py: f32, cx: f32, cy_mid: f32, span: f32, curve: f32) -> (f32, f32) {
+    let theta_total = curve.abs() * std::f32::consts::PI * 1.35;
+    let r_base = (span / theta_total.max(0.01)).max(8.0);
+    let angle = (px - cx) / r_base;
+    let dy = py - cy_mid;
+    if curve >= 0.0 {
+        let rad = (r_base - dy).max(1.0);
+        (cx + rad * angle.sin(), (cy_mid + r_base) - rad * angle.cos())
+    } else {
+        let rad = (r_base + dy).max(1.0);
+        (cx + rad * angle.sin(), (cy_mid - r_base) + rad * angle.cos())
+    }
+}
+
+fn warp_path_arc(path: &Path, cx: f32, cy_mid: f32, span: f32, curve: f32) -> Option<Path> {
+    let mut out = PathBuilder::new();
+    let mut cur = Point::from_xy(cx, cy_mid);
+    for seg in path.segments() {
+        match seg {
+            PathSegment::MoveTo(p) => {
+                cur = p;
+                let (wx, wy) = warp_arc_point(p.x, p.y, cx, cy_mid, span, curve);
+                out.move_to(wx, wy);
+            }
+            PathSegment::LineTo(p) => {
+                let dist = ((p.x - cur.x).powi(2) + (p.y - cur.y).powi(2)).sqrt();
+                let steps = ((dist / 6.0).ceil() as usize).clamp(1, 12);
+                for s in 1..=steps {
+                    let t = s as f32 / steps as f32;
+                    let lx = cur.x + (p.x - cur.x) * t;
+                    let ly = cur.y + (p.y - cur.y) * t;
+                    let (wx, wy) = warp_arc_point(lx, ly, cx, cy_mid, span, curve);
+                    out.line_to(wx, wy);
+                }
+                cur = p;
+            }
+            PathSegment::QuadTo(p1, p2) => {
+                let (x1, y1) = warp_arc_point(p1.x, p1.y, cx, cy_mid, span, curve);
+                let (x2, y2) = warp_arc_point(p2.x, p2.y, cx, cy_mid, span, curve);
+                out.quad_to(x1, y1, x2, y2);
+                cur = p2;
+            }
+            PathSegment::CubicTo(p1, p2, p3) => {
+                let (x1, y1) = warp_arc_point(p1.x, p1.y, cx, cy_mid, span, curve);
+                let (x2, y2) = warp_arc_point(p2.x, p2.y, cx, cy_mid, span, curve);
+                let (x3, y3) = warp_arc_point(p3.x, p3.y, cx, cy_mid, span, curve);
+                out.cubic_to(x1, y1, x2, y2, x3, y3);
+                cur = p3;
+            }
+            PathSegment::Close => out.close(),
+        }
+    }
+    out.finish()
 }
 
 /// A rectangle with rounded corners, radius clamped to half the short side.
@@ -2785,6 +2934,9 @@ mod tests {
             tracking: 0.0,
             max_width: 0.0,
             max_height: 0.0,
+            glow_strength: 0.0,
+            glow_color: String::new(),
+            curve: 0.0,
         }
     }
 
@@ -3602,5 +3754,30 @@ mod tests {
             picture > 50,
             "{picture} coloured pixels: the emoji came out in colour"
         );
+    }
+
+    #[test]
+    fn curved_and_glowing_titles_render_halo_and_arc_geometry() {
+        let fonts = Fonts::new();
+        let mut glowing = style("CHILL STUDIO");
+        glowing.font_family = BUNDLED_FAMILY.to_owned();
+        glowing.shadow = false;
+        let plain = render_frame(&fonts, &glowing, 640, 360).expect("plain renders");
+
+        glowing.glow_strength = 0.85;
+        glowing.glow_color = "#00f0ff".to_owned();
+        let with_glow = render_frame(&fonts, &glowing, 640, 360).expect("glow renders");
+        let lit_plain = plain.rgba.chunks_exact(4).filter(|p| p[3] > 8).count();
+        let lit_glow = with_glow.rgba.chunks_exact(4).filter(|p| p[3] > 8).count();
+        assert!(lit_glow > lit_plain, "neon glow expands lit pixel footprint");
+
+        let mut curved = style("CURVED ARC TITLE");
+        curved.font_family = BUNDLED_FAMILY.to_owned();
+        curved.shadow = false;
+        let flat = render_frame(&fonts, &curved, 640, 360).expect("flat renders");
+        curved.curve = 0.65;
+        let arched = render_frame(&fonts, &curved, 640, 360).expect("arched renders");
+        assert_ne!(flat.rgba, arched.rgba, "arc bend warps glyph outlines");
+        assert!(arched.block_height >= flat.block_height);
     }
 }

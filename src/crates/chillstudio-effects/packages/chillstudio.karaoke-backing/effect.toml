@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.karaoke-backing"
+name = "Music Pocket for Voice"
+kind = "audio"
+category = "Clean"
+order = 61
+intensity = "carve"
+description = "Carves out midrange vocal frequencies in background music so dialogue cuts straight through."
+
+[[param]]
+key = "carve"
+label = "Vocal Pocket"
+min = 10.0
+max = 100.0
+default = 60.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "equalizer=f=850:t=q:w=1.1:g={fixed(0 - 2.0 - carve / 100 * 7.5, 2)},equalizer=f=2500:t=q:w=1.2:g={fixed(0 - 2.5 - carve / 100 * 8.5, 2)},alimiter=limit=0.95"

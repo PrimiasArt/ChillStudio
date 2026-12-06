@@ -351,6 +351,9 @@ impl Painter {
             tracking: 0.0,
             max_width: 0.0,
             max_height: 0.0,
+            glow_strength: 0.0,
+            glow_color: String::new(),
+            curve: 0.0,
         };
         let fonts = chillstudio_text::Fonts::new();
         let rendered = chillstudio_text::render_frame(&fonts, &style, width, height)

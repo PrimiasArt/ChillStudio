@@ -24,6 +24,14 @@ import { Switch } from "../inspector/controls.slint";
 // the sound it is, so it gets a real bar and not a sweep. The language is
 // the transcriber's to work out.
 
+export struct TranscriptChipData {
+    index: int,
+    word: string,
+    deleted: bool,
+    filler: bool,
+    time: string,
+}
+
 export struct CaptionsSheetData {
     open: bool,
     /// "Use voice from timeline": the words come from a clip's sound.
@@ -39,6 +47,12 @@ export struct CaptionsSheetData {
     placement: int,
     /// 0 Small, 1 Medium, 2 Large
     size: int,
+    /// 0 Phrase, 1 Karaoke, 2 Pop 1-2, 3 Reveal
+    style-mode: int,
+    /// Interactive word-chip transcript studio state.
+    chips: [TranscriptChipData],
+    deleted-count: int,
+    punch-in: bool,
     running: bool,
     /// 0..1: where the transcription surely is.
     progress: float,
@@ -68,6 +82,14 @@ export component CaptionsDialog inherits Modal {
     callback model-changed(index: int);
     callback placement-changed(index: int);
     callback size-changed(index: int);
+    callback style-mode-changed(index: int);
+    callback import-subtitles();
+    callback export-subtitles();
+    callback scan-transcript();
+    callback chip-clicked(index: int);
+    callback mark-fillers();
+    callback punch-in-toggled(on: bool);
+    callback apply-chip-cuts();
     callback begin();
     callback cancel();
 
@@ -227,6 +249,20 @@ export component CaptionsDialog inherits Modal {
                 }
             }
 
+            DialogRow {
+                label: I18n.t("captions.styleMode");
+                SegmentedControl {
+                    options: [
+                        I18n.t("captions.stylePhrase"),
+                        I18n.t("captions.styleKaraoke"),
+                        I18n.t("captions.stylePop"),
+                        I18n.t("captions.styleReveal"),
+                    ];
+                    current: root.data.style-mode;
+                    changed(index) => { root.style-mode-changed(index); }
+                }
+            }
+
             Text {
                 text: root.from-voice
                     ? I18n.t("captions.oneTitlePerPhrase")
@@ -234,6 +270,142 @@ export component CaptionsDialog inherits Modal {
                 color: Theme.fg-dim;
                 font-size: Theme.fs-sm;
                 wrap: word-wrap;
+            }
+        }
+
+        if !root.data.running: DialogSection {
+            title: I18n.t("captions.transcriptAndSubtitles");
+
+            HorizontalLayout {
+                spacing: 6px;
+
+                Button {
+                    label: I18n.t("captions.importSrt");
+                    ghost: true;
+                    clicked => { root.import-subtitles(); }
+                }
+
+                Button {
+                    label: I18n.t("captions.exportSrt");
+                    ghost: true;
+                    clicked => { root.export-subtitles(); }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                Button {
+                    label: I18n.t("captions.scanWords");
+                    ghost: true;
+                    enabled: root.data.ready && root.data.sources.length > 0;
+                    clicked => { root.scan-transcript(); }
+                }
+            }
+
+            if root.data.chips.length > 0: VerticalLayout {
+                spacing: 8px;
+
+                chip-box := Rectangle {
+                    height: 124px;
+                    border-radius: Theme.r;
+                    background: Theme.well;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    clip: true;
+
+                    property <int> cols: 4;
+                    property <length> pad: 8px;
+                    property <length> gap: 5px;
+                    property <length> cell-h: 24px;
+                    property <int> chip-rows: Math.ceil(root.data.chips.length / self.cols);
+
+                    chip-flick := Flickable {
+                        x: chip-box.pad;
+                        y: chip-box.pad;
+                        width: chip-box.width - 2 * chip-box.pad;
+                        height: chip-box.height - 2 * chip-box.pad;
+                        viewport-width: self.width;
+                        viewport-height: Math.max(self.height, chip-box.chip-rows * (chip-box.cell-h + chip-box.gap));
+
+                        for chip[idx] in root.data.chips: Rectangle {
+                            x: Math.mod(idx, 4) * (chip-flick.width + 5px) / 4;
+                            y: Math.floor(idx / 4) * 29px;
+                            width: (chip-flick.width - 15px) / 4;
+                            height: 24px;
+                            border-radius: Theme.r-sm;
+                            border-width: 1px;
+                            border-color: chip.deleted ? Theme.danger
+                                : chip.filler ? Theme.accent
+                                : Theme.line;
+                            background: chip.deleted ? Theme.danger-soft
+                                : chip-touch.has-hover ? Theme.field-hover
+                                : Theme.field;
+
+                            HorizontalLayout {
+                                padding-left: 6px;
+                                padding-right: 6px;
+                                spacing: 4px;
+
+                                Text {
+                                    text: chip.time;
+                                    color: Theme.fg-dim;
+                                    font-family: Theme.font-technical;
+                                    font-size: Theme.fs-xs;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: chip.deleted ? ("✕ " + chip.word) : chip.word;
+                                    color: chip.deleted ? Theme.danger
+                                        : chip.filler ? Theme.accent
+                                        : Theme.fg;
+                                    font-size: Theme.fs-sm;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+
+                            chip-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.chip-clicked(chip.index); }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+
+                    Button {
+                        label: I18n.t("captions.markFillers");
+                        ghost: true;
+                        clicked => { root.mark-fillers(); }
+                    }
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: I18n.t("captions.punchInZoom");
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs-sm;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            checked: root.data.punch-in;
+                            toggled(on) => { root.punch-in-toggled(on); }
+                        }
+                    }
+
+                    Button {
+                        label: I18n.t("captions.applyWordCuts");
+                        primary: root.data.deleted-count > 0;
+                        enabled: root.data.deleted-count > 0;
+                        clicked => { root.apply-chip-cuts(); }
+                    }
+                }
             }
         }
 

@@ -434,6 +434,14 @@ impl Api {
                             chillstudio_host::copilot::run_beat_montage(session)
                                 .map_err(ApiError::failed)?;
                         }
+                        chillstudio_project::smart::CopilotAction::AutoDuck => {
+                            let project = self.session(&path)?.project().clone();
+                            let commands =
+                                chillstudio_host::copilot::compute_auto_duck_commands(&project, None);
+                            if !commands.is_empty() {
+                                self.apply(&path, Command::Batch { commands })?;
+                            }
+                        }
                         other => {
                             let project = self.session(&path)?.project().clone();
                             let commands = chillstudio_project::smart::copilot_timeline_commands(

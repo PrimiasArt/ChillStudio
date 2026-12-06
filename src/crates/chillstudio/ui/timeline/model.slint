@@ -180,6 +180,15 @@ export enum ClipField {
     /// which of the media's audio tracks the clip plays, as a row of
     /// Editor.audio-tracks
     audio-track,
+    glow-strength,
+    curve,
+    karaoke,
+    anim-enter,
+    anim-enter-duration,
+    anim-exit,
+    anim-exit-duration,
+    anim-loop,
+    anim-loop-duration,
 }
 
 /// One keyable property's state at the playhead, as the inspector needs it.
@@ -253,7 +262,7 @@ export global Keyframes {
 
 /// The same again for the properties that are text rather than numbers.
 export enum ClipTextField {
-    content, font-family, color, stroke-color, background,
+    content, font-family, color, stroke-color, background, glow-color,
 }
 
 /// The selected clip, flattened for the inspector.
@@ -397,6 +406,17 @@ export struct SelectedClipData {
     text-width: float,
     /// the box's height as a fraction of the frame's; zero is the words' own
     text-height: float,
+    glow-strength: float,
+    glow: color,
+    glow-hex: string,
+    curve: float,
+    karaoke: int,
+    anim-enter: int,
+    anim-enter-duration: float,
+    anim-exit: int,
+    anim-exit-duration: float,
+    anim-loop: int,
+    anim-loop-duration: float,
 }
 
 /// One picture under the playhead, as the monitor places it.

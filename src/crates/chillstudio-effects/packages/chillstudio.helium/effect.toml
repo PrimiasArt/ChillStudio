@@ -1,0 +1,23 @@
+[effect]
+id = "chillstudio.helium"
+name = "Helium Balloon"
+kind = "audio"
+category = "Voice"
+order = 53
+intensity = "pitch"
+description = "Ultra-light squeaky helium party balloon voice."
+
+[[param]]
+key = "pitch"
+label = "Helium"
+min = 5.0
+max = 11.5
+default = 9.5
+step = 0.5
+unit = "st"
+
+[ffmpeg]
+let = [
+  "ratio = pow(2, pitch / 12)",
+]
+chain = "aresample=48000,asetrate={fixed(48000 * ratio, 6)},aresample=48000,atempo={fixed(1 / ratio, 8)},highpass=f=240,alimiter=limit=0.94"

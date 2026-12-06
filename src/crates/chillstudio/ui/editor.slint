@@ -8,7 +8,7 @@ import {
 import {
     CurveData, CurveGroupData, WheelData, WheelGroupData,
 } from "inspector/grading.slint";
-import { CustomStickerData, MediaFilter, MediaItemData, TextPresetData } from "workspace/media-pane.slint";
+import { CustomStickerData, MediaFilter, MediaItemData, SfxItemData, TextPresetData } from "workspace/media-pane.slint";
 import { DockDivider, DockSide, SeatBox } from "dock.slint";
 import { PaneKind } from "workspace/pane-switcher.slint";
 import { MenuItemData } from "primitives/context-menu.slint";
@@ -139,6 +139,13 @@ export global Editor {
     callback library-apply-audio(effect-id: string);
     callback library-save-template();
     callback library-apply-starter-template(id: string);
+    in-out property <[SfxItemData]> sfx-items;
+    in-out property <int> sfx-category: 0;
+    in-out property <string> sfx-query;
+    callback library-sfx-category(category: int);
+    callback library-sfx-query(query: string);
+    callback library-audition-sfx(id: string);
+    callback library-place-sfx(id: string);
     /// Filters page: import `.cube` tables as looks of the user's own.
     callback library-import-lut();
     /// Effects and Filters pages: read the user's effects folder again, so
@@ -170,6 +177,10 @@ export global Editor {
     /// The Text tab's "Use for new titles": the selected title's look
     /// becomes the one new titles and captions start from.
     callback text-style-default();
+    /// Sandwiches the selected title behind the subject of the video beneath it.
+    callback text-place-behind-subject();
+    /// Tracks a moving target in the underlying video and pins the selected clip to it.
+    callback clip-motion-track();
 
     // The effect catalogue's shelves, published once, and the selected
     // clip's two chains with a row per parameter. See PresetStack.
@@ -292,6 +303,7 @@ export global Editor {
     /// The transition riding into the selected clip; see VideoPanel.
     callback transition-remove();
     callback transition-duration-set(seconds: float);
+    callback clip-auto-duck();
 
     // ── the timeline ──
     in-out property <[TimelineTabData]> timeline-tabs;

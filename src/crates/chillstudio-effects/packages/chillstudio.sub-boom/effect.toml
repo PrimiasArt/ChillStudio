@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.sub-boom"
+name = "808 Sub Boost"
+kind = "audio"
+category = "Tone"
+order = 65
+intensity = "punch"
+description = "Deep chest-thumping sub-bass reinforcement for beat drops and impacts."
+
+[[param]]
+key = "punch"
+label = "Sub Punch"
+min = 10.0
+max = 100.0
+default = 60.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "equalizer=f=62:t=q:w=0.9:g={fixed(2.0 + punch / 100 * 8.0, 2)},acompressor=threshold=0.30:ratio=2.6:attack=18:release=140,alimiter=limit=0.93"

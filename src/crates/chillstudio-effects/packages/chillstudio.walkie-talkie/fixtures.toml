@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "highpass=f=650,lowpass=f=2650,equalizer=f=1550:t=q:w=2.2:g=5.5,acrusher=bits=7:mode=lin:mix=0.33,alimiter=limit=0.88"
+
+[[case]]
+name = "minimum"
+at = "min"
+chain = "highpass=f=650,lowpass=f=2650,equalizer=f=1550:t=q:w=2.2:g=5.5,acrusher=bits=7:mode=lin:mix=0.12,alimiter=limit=0.88"
+
+[[case]]
+name = "maximum"
+at = "max"
+chain = "highpass=f=650,lowpass=f=2650,equalizer=f=1550:t=q:w=2.2:g=5.5,acrusher=bits=7:mode=lin:mix=0.50,alimiter=limit=0.88"

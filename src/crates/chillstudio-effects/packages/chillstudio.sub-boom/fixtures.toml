@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "equalizer=f=62:t=q:w=0.9:g=6.80,acompressor=threshold=0.30:ratio=2.6:attack=18:release=140,alimiter=limit=0.93"
+
+[[case]]
+name = "minimum"
+at = "min"
+chain = "equalizer=f=62:t=q:w=0.9:g=2.80,acompressor=threshold=0.30:ratio=2.6:attack=18:release=140,alimiter=limit=0.93"
+
+[[case]]
+name = "maximum"
+at = "max"
+chain = "equalizer=f=62:t=q:w=0.9:g=10.00,acompressor=threshold=0.30:ratio=2.6:attack=18:release=140,alimiter=limit=0.93"

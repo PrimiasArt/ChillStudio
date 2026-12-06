@@ -13,9 +13,10 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::model::{
-    AppliedFilter, AudioTrack, Clip, ClipKind, ColorRange, ColorSpace, Crop, CustomFont, Cutout,
-    CutoutMode, Enhanced, KeyEase, KeyProperty, MediaItem, MediaKind, MediaOrigin, Project,
-    ShapeStyle, SpeedPoint, Stroke, TextStyle, Timeline, Track, Transition, VideoSettings,
+    AppliedFilter, AudioTrack, Clip, ClipAnimation, ClipKind, ColorRange, ColorSpace, Crop,
+    CustomFont, Cutout, CutoutMode, Enhanced, KeyEase, KeyProperty, MediaItem, MediaKind,
+    MediaOrigin, Project, ShapeStyle, SpeedPoint, Stroke, TextStyle, Timeline, Track, Transition,
+    VideoSettings,
 };
 
 mod audio;
@@ -150,6 +151,14 @@ pub struct ClipPatch {
         skip_serializing_if = "Option::is_none"
     )]
     pub audio_stream: Option<Option<u32>>,
+    /// CapCut-style `In` / `Out` / `Loop` preset animations: absent leaves untouched,
+    /// `null` clears all preset animations, and a value updates them.
+    #[serde(
+        default,
+        with = "double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub clip_anim: Option<Option<ClipAnimation>>,
 }
 
 /// `Option<Option<T>>` over JSON: absent → None, null → Some(None).

@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.dream-chorus"
+name = "Dreamy Vocal Chorus"
+kind = "audio"
+category = "Space"
+order = 69
+intensity = "width"
+description = "Lush doubled chorus shimmer for hooks, intros, and dreamy flashbacks."
+
+[[param]]
+key = "width"
+label = "Shimmer"
+min = 10.0
+max = 100.0
+default = 60.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "flanger=delay=4:depth={fixed(1.5 + width / 100 * 4.0, 2)}:speed=0.55,aecho=0.85:0.85:45:{fixed(0.12 + width / 100 * 0.25, 2)},alimiter=limit=0.94"

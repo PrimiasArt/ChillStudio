@@ -26,7 +26,7 @@ use crate::panes::Msg;
 use crate::panes::pace::{Pace, Stage, Timings};
 use crate::panes::settings::installed;
 use crate::studio::Studio;
-use crate::ui::CaptionsSheetData;
+use crate::ui::{CaptionsSheetData, TranscriptChipData};
 
 /// Where a caption sits, by the sheet's row: a frame-height fraction from
 /// the centre, positive down. Bottom, centre, top.
@@ -54,6 +54,14 @@ pub enum CaptionsMsg {
     ModelChanged(i32),
     PlacementChanged(i32),
     SizeChanged(i32),
+    StyleModeChanged(i32),
+    ImportSubtitles,
+    ExportSubtitles,
+    ScanTranscript,
+    ChipClicked(i32),
+    MarkFillers,
+    PunchInToggled(bool),
+    ApplyChipCuts,
     /// Run the pass the sheet describes.
     Begin,
     Cancel,
@@ -73,6 +81,8 @@ struct Subject {
     speed: f64,
     /// The look chosen when the run began.
     look: (f64, f64),
+    /// Chosen caption preset mode (`0` Phrase, `1` Karaoke, `2` Pop 1-2, `3` Reveal).
+    style_mode: usize,
     /// The transcriber model, and the thirty-second windows whisper reads
     /// the sound in: what the run's timing is kept by.
     model: String,
@@ -90,6 +100,7 @@ enum VoiceIntent {
         aggressive: bool,
     },
     LoadEditableTranscript,
+    ScanChips,
 }
 
 /// Seconds whisper takes over one thirty-second window, per megabyte of
@@ -116,6 +127,8 @@ pub struct CaptionsPane {
     pub placement: usize,
     /// 0 small, 1 medium, 2 large.
     pub size: usize,
+    /// 0 phrase, 1 karaoke, 2 pop 1-2, 3 word reveal.
+    pub style_mode: usize,
     pub running: bool,
     /// How far the running transcription looks.
     pub pace: Pace,
@@ -131,6 +144,10 @@ pub struct CaptionsPane {
     /// Word-level transcript from the most recent Whisper run `(clip_id, words)`,
     /// enabling instant Descript-style text editing and filler removal.
     last_transcript: Option<(String, Vec<chillstudio_project::smart::TranscriptWord>)>,
+    /// Word indices marked for deletion in the interactive Word-Chip Studio.
+    deleted_indices: std::collections::HashSet<usize>,
+    /// Whether applying word cuts also alternates a 1.12x jump-cut punch-in zoom.
+    pub punch_in: bool,
 }
 
 impl CaptionsPane {
@@ -184,6 +201,50 @@ impl CaptionsPane {
                 self.placement = (index.max(0) as usize).min(2);
             }
             CaptionsMsg::SizeChanged(index) => self.size = (index.max(0) as usize).min(2),
+            CaptionsMsg::StyleModeChanged(index) => {
+                self.style_mode = (index.max(0) as usize).min(3);
+            }
+            CaptionsMsg::ImportSubtitles => {
+                self.import_subtitles_dialog(studio);
+            }
+            CaptionsMsg::ExportSubtitles => {
+                self.export_subtitles_dialog(studio);
+            }
+            CaptionsMsg::ScanTranscript => {
+                if self.clip.is_none() {
+                    self.clip = sources(studio).first().map(|s| s.id.clone());
+                }
+                self.run_sound_with_intent(studio, VoiceIntent::ScanChips);
+            }
+            CaptionsMsg::ChipClicked(index) => {
+                if let Ok(idx) = usize::try_from(index) {
+                    if !self.deleted_indices.remove(&idx) {
+                        self.deleted_indices.insert(idx);
+                    }
+                    if let Some((clip_id, words)) = &self.last_transcript
+                        && let Some(word) = words.get(idx)
+                        && let Some(clip) = studio.clip(clip_id)
+                    {
+                        let at = clip.start + word.start / clip.speed.max(0.05);
+                        studio.seek(at as f32);
+                    }
+                }
+            }
+            CaptionsMsg::MarkFillers => {
+                if let Some((_, words)) = &self.last_transcript {
+                    for (idx, w) in words.iter().enumerate() {
+                        if chillstudio_project::smart::is_filler_word(&w.word) {
+                            self.deleted_indices.insert(idx);
+                        }
+                    }
+                }
+            }
+            CaptionsMsg::PunchInToggled(on) => {
+                self.punch_in = on;
+            }
+            CaptionsMsg::ApplyChipCuts => {
+                self.apply_chip_cuts(studio);
+            }
             CaptionsMsg::Begin => {
                 if self.from_voice {
                     self.run_sound(studio);
@@ -220,8 +281,12 @@ impl CaptionsPane {
                         let transcript_words = collect_transcript_words(&segments);
                         self.last_transcript =
                             Some((subject.clip_id.clone(), transcript_words.clone()));
+                        self.deleted_indices.clear();
 
                         match subject.voice_intent {
+                            VoiceIntent::ScanChips => {
+                                return;
+                            }
                             VoiceIntent::LoadEditableTranscript => {
                                 self.from_voice = false;
                                 self.text = format!(
@@ -258,9 +323,33 @@ impl CaptionsPane {
                         let look = subject.look;
                         let base = studio.prefs.title_style.clone();
                         let lower_hint = self.text.to_lowercase();
-                        let word_mode =
+                        let hint_pop =
                             lower_hint.contains("[tiktok]") || lower_hint.contains("[word]");
-                        let commands: Vec<Command> = if word_mode {
+                        let mode = if hint_pop && subject.style_mode == 0 {
+                            chillstudio_project::smart::CaptionStyleMode::PopWords
+                        } else {
+                            chillstudio_project::smart::CaptionStyleMode::from_index(
+                                subject.style_mode,
+                            )
+                        };
+                        let pop_anim = matches!(
+                            mode,
+                            chillstudio_project::smart::CaptionStyleMode::Karaoke
+                                | chillstudio_project::smart::CaptionStyleMode::PopWords
+                        );
+                        let commands: Vec<Command> = if !transcript_words.is_empty()
+                            && mode != chillstudio_project::smart::CaptionStyleMode::Phrase
+                        {
+                            chillstudio_project::smart::timed_caption_commands(
+                                &transcript_words,
+                                subject.start,
+                                subject.speed,
+                                mode,
+                                look.0,
+                                look.1,
+                                base.as_ref(),
+                            )
+                        } else if mode != chillstudio_project::smart::CaptionStyleMode::Phrase {
                             let raw: Vec<(f64, f64, String)> = segments
                                 .into_iter()
                                 .map(|s| (s.start, s.end, s.text))
@@ -269,7 +358,11 @@ impl CaptionsPane {
                                 &raw,
                                 subject.start,
                                 subject.speed,
-                                3,
+                                if mode == chillstudio_project::smart::CaptionStyleMode::PopWords {
+                                    2
+                                } else {
+                                    4
+                                },
                                 look.0,
                                 look.1,
                                 base.as_ref(),
@@ -297,7 +390,7 @@ impl CaptionsPane {
                         if count == 0 {
                             studio.notify(&t("captions.nothingSaidClip"), true);
                         } else {
-                            studio.apply(Command::Batch { commands });
+                            apply_caption_batch(studio, commands, pop_anim);
                             studio.notify(&tf("captions.addedCaptions", &[&count]), false);
                         }
                     }
@@ -331,11 +424,216 @@ impl CaptionsPane {
             model,
             placement: 0,
             size: 1,
+            style_mode: self.style_mode,
             run_id: self.run_id,
             timings: std::mem::take(&mut self.timings),
             last_transcript: std::mem::take(&mut self.last_transcript),
+            deleted_indices: std::mem::take(&mut self.deleted_indices),
+            punch_in: self.punch_in,
             ..CaptionsPane::default()
         };
+    }
+
+    fn import_subtitles_dialog(&mut self, _studio: &mut Studio) {
+        let look = self.look();
+        let mode = chillstudio_project::smart::CaptionStyleMode::from_index(self.style_mode);
+        let pop_anim = matches!(
+            mode,
+            chillstudio_project::smart::CaptionStyleMode::Karaoke
+                | chillstudio_project::smart::CaptionStyleMode::PopWords
+        );
+        let title = t("captions.importSrt");
+        crate::host::after_dialog(
+            move || {
+                crate::platform::pick_files(&title, Some(("Subtitles (.srt, .vtt)", &["srt", "vtt"])))
+                    .and_then(|mut files| files.drain(..).next())
+            },
+            move |studio, _, _, path| {
+                let raw = match std::fs::read_to_string(&path) {
+                    Ok(raw) => raw,
+                    Err(err) => {
+                        studio.captions.message = err.to_string();
+                        return;
+                    }
+                };
+                let cues = chillstudio_project::smart::import_subtitles(&raw);
+                if cues.is_empty() {
+                    studio.captions.message = t("captions.nothingToCaptionYet");
+                    return;
+                }
+                let base = studio.prefs.title_style.clone();
+                let commands = chillstudio_project::smart::imported_subtitle_commands(
+                    &cues,
+                    0.0,
+                    mode,
+                    look.0,
+                    look.1,
+                    base.as_ref(),
+                );
+                let count = commands.len();
+                studio.captions.open = false;
+                apply_caption_batch(studio, commands, pop_anim);
+                studio.notify(&tf("captions.addedCaptions", &[&count]), false);
+            },
+        );
+    }
+
+    fn export_subtitles_dialog(&mut self, studio: &mut Studio) {
+        let srt = chillstudio_project::smart::export_srt(studio.timeline());
+        if srt.trim().is_empty() {
+            self.message = t("captions.noSubtitlesToExport");
+            return;
+        }
+        let vtt = chillstudio_project::smart::export_vtt(studio.timeline());
+        let dir = studio
+            .session
+            .as_ref()
+            .map(|s| std::path::PathBuf::from(s.path()))
+            .unwrap_or_else(std::env::temp_dir);
+        let title = t("captions.exportSrt");
+        crate::host::after_dialog(
+            move || {
+                if cfg!(any(target_os = "android", target_os = "ios")) {
+                    return Some(dir.join("subtitles.srt"));
+                }
+                crate::platform::save_file(
+                    &title,
+                    &dir,
+                    "subtitles.srt",
+                    ("Subtitles (.srt, .vtt)", &["srt", "vtt"]),
+                )
+            },
+            move |studio, _, _, file| {
+                let is_vtt = file
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("vtt"));
+                let out_path = if is_vtt
+                    || file
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("srt"))
+                {
+                    file
+                } else {
+                    file.with_extension("srt")
+                };
+                let body = if is_vtt { &vtt } else { &srt };
+                match std::fs::write(&out_path, body) {
+                    Ok(()) => {
+                        let written = out_path.to_string_lossy().into_owned();
+                        studio.notify(&tf("captions.exportedSubtitles", &[&written]), false);
+                    }
+                    Err(err) => {
+                        studio.captions.message = err.to_string();
+                    }
+                }
+            },
+        );
+    }
+
+    fn apply_chip_cuts(&mut self, studio: &mut Studio) {
+        let Some((clip_id, words)) = self.last_transcript.clone() else {
+            return;
+        };
+        if self.deleted_indices.is_empty() || words.is_empty() {
+            return;
+        }
+        let Some(clip) = studio.clip(&clip_id).cloned() else {
+            self.message = t("captions.clipNoLongerTimeline");
+            return;
+        };
+        let mut sorted_del: Vec<usize> = self
+            .deleted_indices
+            .iter()
+            .copied()
+            .filter(|&i| i < words.len())
+            .collect();
+        sorted_del.sort_unstable();
+        if sorted_del.is_empty() {
+            return;
+        }
+        let mut spans: Vec<(f64, f64)> = Vec::new();
+        for idx in sorted_del {
+            let s = words[idx].start;
+            let e = words[idx].end;
+            if e <= s {
+                continue;
+            }
+            if let Some(last) = spans.last_mut()
+                && s - last.1 <= 0.22
+            {
+                last.1 = last.1.max(e);
+            } else {
+                spans.push((s, e));
+            }
+        }
+        let commands = chillstudio_project::smart::remove_silence_commands(
+            &clip.id,
+            clip.start,
+            clip.duration,
+            clip.speed,
+            &spans,
+        );
+        if commands.is_empty() {
+            return;
+        }
+        let media_id = clip.media_id.clone();
+        let track_id = clip.track_id.clone();
+        let orig_start = clip.start;
+        let orig_end = clip.start + clip.duration;
+        let punch = self.punch_in
+            && matches!(
+                clip.kind,
+                chillstudio_project::model::ClipKind::Video
+                    | chillstudio_project::model::ClipKind::Image
+            );
+
+        studio.flush_commit();
+        if let Some(session) = studio.session.as_mut() {
+            session.end_gesture();
+        }
+        studio.apply_within("chip-cuts", Command::Batch { commands });
+
+        if punch {
+            let mut segments: Vec<(f64, String, f64)> = studio
+                .timeline()
+                .clips
+                .iter()
+                .filter(|c| {
+                    c.track_id == track_id
+                        && c.media_id == media_id
+                        && c.start >= orig_start - 0.05
+                        && c.start <= orig_end + 0.05
+                })
+                .map(|c| (c.start, c.id.clone(), c.scale))
+                .collect();
+            segments.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let zoom_cmds: Vec<Command> = segments
+                .into_iter()
+                .enumerate()
+                .filter_map(|(seg_i, (_, id, scale))| {
+                    (seg_i % 2 == 1).then(|| Command::SetClipTransform {
+                        clip_id: id,
+                        scale: Some((scale * 1.12).clamp(0.05, 8.0)),
+                        offset_x: None,
+                        offset_y: None,
+                        rotation: None,
+                        stretch_x: None,
+                        stretch_y: None,
+                    })
+                })
+                .collect();
+            if !zoom_cmds.is_empty() {
+                studio.apply_within("chip-cuts", Command::Batch { commands: zoom_cmds });
+            }
+        }
+        if let Some(session) = studio.session.as_mut() {
+            session.end_gesture();
+        }
+        let cut_count = self.deleted_indices.len();
+        self.deleted_indices.clear();
+        self.last_transcript = None;
+        self.open = false;
+        studio.notify(&tf("captions.cutWordsToast", &[&cut_count]), false);
     }
 
     /// A caption's look, by the sheet's rows: where it sits and its size.
@@ -386,17 +684,60 @@ impl CaptionsPane {
         let look = self.look();
         let mut at = f64::from(studio.playhead);
         let base = studio.prefs.title_style.clone();
-        let commands: Vec<Command> = lines
-            .into_iter()
-            .map(|(text, seconds)| {
-                let command = caption_clip(text, at, seconds, look, base.as_ref());
+        let mode = chillstudio_project::smart::CaptionStyleMode::from_index(self.style_mode);
+        let pop_anim = matches!(
+            mode,
+            chillstudio_project::smart::CaptionStyleMode::Karaoke
+                | chillstudio_project::smart::CaptionStyleMode::PopWords
+        );
+        let commands: Vec<Command> = if mode != chillstudio_project::smart::CaptionStyleMode::Phrase
+        {
+            let mut words = Vec::new();
+            for (line_text, seconds) in lines {
+                let parts: Vec<&str> = line_text.split_whitespace().collect();
+                if parts.is_empty() {
+                    continue;
+                }
+                let total_chars: usize = parts.iter().map(|w| w.chars().count().max(1)).sum();
+                let mut cur = at;
+                for (idx, w) in parts.iter().enumerate() {
+                    let frac = w.chars().count().max(1) as f64 / total_chars.max(1) as f64;
+                    let w_dur = if idx + 1 == parts.len() {
+                        (at + seconds - cur).max(0.08)
+                    } else {
+                        (seconds * frac).max(0.08)
+                    };
+                    words.push(chillstudio_project::smart::TranscriptWord {
+                        start: cur,
+                        end: cur + w_dur,
+                        word: (*w).to_owned(),
+                    });
+                    cur += w_dur;
+                }
                 at += seconds;
-                command
-            })
-            .collect();
+            }
+            chillstudio_project::smart::timed_caption_commands(
+                &words,
+                0.0,
+                1.0,
+                mode,
+                look.0,
+                look.1,
+                base.as_ref(),
+            )
+        } else {
+            lines
+                .into_iter()
+                .map(|(text, seconds)| {
+                    let command = caption_clip(text, at, seconds, look, base.as_ref());
+                    at += seconds;
+                    command
+                })
+                .collect()
+        };
         let count = commands.len();
         self.open = false;
-        studio.apply(Command::Batch { commands });
+        apply_caption_batch(studio, commands, pop_anim);
         studio.notify(&tf("captions.addedCaptions", &[&count]), false);
     }
 
@@ -649,6 +990,12 @@ impl CaptionsPane {
                 }
                 return;
             }
+            CopilotAction::AutoDuck => {
+                chillstudio_host::copilot::compute_auto_duck_commands(
+                    studio.project(),
+                    studio.sole_selection().as_deref(),
+                )
+            }
             other => copilot_timeline_commands(studio.project(), other, f64::from(studio.playhead)),
         };
 
@@ -719,6 +1066,7 @@ impl CaptionsPane {
             duration: clip.duration,
             speed: clip.speed,
             look: self.look(),
+            style_mode: self.style_mode,
             model,
             windows,
             voice_intent,
@@ -758,6 +1106,28 @@ impl CaptionsPane {
             .into_iter()
             .map(|source| source.label.into())
             .collect();
+        let (chips, deleted_count) = if self.open
+            && let Some((_, words)) = &self.last_transcript
+        {
+            let list: Vec<TranscriptChipData> = words
+                .iter()
+                .enumerate()
+                .map(|(idx, w)| {
+                    let secs = w.start.max(0.0).floor() as u64;
+                    TranscriptChipData {
+                        index: idx as i32,
+                        word: w.word.as_str().into(),
+                        deleted: self.deleted_indices.contains(&idx),
+                        filler: chillstudio_project::smart::is_filler_word(&w.word),
+                        time: format!("{}:{:02}", secs / 60, secs % 60).into(),
+                    }
+                })
+                .collect();
+            let del = list.iter().filter(|c| c.deleted).count() as i32;
+            (list, del)
+        } else {
+            (Vec::new(), 0)
+        };
         CaptionsSheetData {
             open: self.open,
             from_voice: self.from_voice,
@@ -767,6 +1137,10 @@ impl CaptionsPane {
             model: self.model as i32,
             placement: self.placement as i32,
             size: self.size as i32,
+            style_mode: self.style_mode as i32,
+            chips: std::rc::Rc::new(slint::VecModel::from(chips)).into(),
+            deleted_count,
+            punch_in: self.punch_in,
             running: self.running,
             progress: self.pace.floor,
             ceiling: self.pace.ceiling,
@@ -865,6 +1239,48 @@ fn caption_clip(
         style: Some(style),
         duration: Some(duration),
         offset_y: Some(offset_y),
+    }
+}
+
+fn apply_caption_batch(studio: &mut Studio, commands: Vec<Command>, pop_bounce: bool) {
+    if !pop_bounce {
+        studio.apply(Command::Batch { commands });
+        return;
+    }
+    let before_ids: std::collections::HashSet<String> = studio
+        .timeline()
+        .clips
+        .iter()
+        .map(|c| c.id.clone())
+        .collect();
+    if let Some(session) = studio.session.as_mut() {
+        session.end_gesture();
+    }
+    studio.apply_within("captions-pop", Command::Batch { commands });
+    let anim_cmds: Vec<Command> = studio
+        .timeline()
+        .clips
+        .iter()
+        .filter(|c| {
+            c.kind == chillstudio_project::model::ClipKind::Text && !before_ids.contains(&c.id)
+        })
+        .map(|c| Command::UpdateClip {
+            clip_id: c.id.clone(),
+            patch: chillstudio_project::commands::ClipPatch {
+                clip_anim: Some(Some(chillstudio_project::model::ClipAnimation {
+                    enter: "pop-bounce".to_owned(),
+                    enter_duration: (c.duration * 0.35).clamp(0.12, 0.28),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            },
+        })
+        .collect();
+    if !anim_cmds.is_empty() {
+        studio.apply_within("captions-pop", Command::Batch { commands: anim_cmds });
+    }
+    if let Some(session) = studio.session.as_mut() {
+        session.end_gesture();
     }
 }
 

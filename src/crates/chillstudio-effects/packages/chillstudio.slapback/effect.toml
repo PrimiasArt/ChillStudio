@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.slapback"
+name = "Studio Slapback"
+kind = "audio"
+category = "Space"
+order = 68
+intensity = "mix"
+description = "Tight 85ms tape slapback echo for punchy vocals and retro trailers."
+
+[[param]]
+key = "mix"
+label = "Slap Mix"
+min = 10.0
+max = 80.0
+default = 40.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "aecho=0.85:0.85:85:{fixed(mix / 100 * 0.60, 2)},alimiter=limit=0.94"

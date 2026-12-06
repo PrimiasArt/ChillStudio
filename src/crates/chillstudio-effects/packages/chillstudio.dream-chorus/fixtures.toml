@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "flanger=delay=4:depth=3.90:speed=0.55,aecho=0.85:0.85:45:0.27,alimiter=limit=0.94"
+
+[[case]]
+name = "minimum"
+at = "min"
+chain = "flanger=delay=4:depth=1.90:speed=0.55,aecho=0.85:0.85:45:0.14,alimiter=limit=0.94"
+
+[[case]]
+name = "maximum"
+at = "max"
+chain = "flanger=delay=4:depth=5.50:speed=0.55,aecho=0.85:0.85:45:0.37,alimiter=limit=0.94"

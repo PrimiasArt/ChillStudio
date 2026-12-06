@@ -626,6 +626,8 @@ pub struct Models {
     pub font_matches: Rc<VecModel<SharedString>>,
     /// Saved user custom image stickers shown on the Stickers page.
     pub custom_stickers: Rc<VecModel<CustomStickerData>>,
+    /// Built-in Studio Sound Effects shown on the SFX page.
+    pub sfx_items: Rc<VecModel<SfxItemData>>,
 }
 
 impl Models {
@@ -687,6 +689,7 @@ impl Models {
             font_families: Rc::new(VecModel::default()),
             font_matches: Rc::new(VecModel::default()),
             custom_stickers: Rc::new(VecModel::default()),
+            sfx_items: Rc::new(VecModel::default()),
         }
     }
 }
@@ -969,6 +972,8 @@ pub struct Studio {
     pub sticker_border_width: f32,
     pub sticker_border_tone: i32,
     pub sticker_busy: bool,
+    pub sfx_category: i32,
+    pub sfx_query: String,
 }
 
 // ── conversions between the document and the window ─────────────────────
@@ -1181,6 +1186,9 @@ fn commit_key(commands: &[Command]) -> String {
                 }
                 if patch.crop.is_some() {
                     fields.push("crop");
+                }
+                if patch.clip_anim.is_some() {
+                    fields.push("clip_anim");
                 }
                 format!("patch:{}", fields.join("+"))
             }
@@ -1426,6 +1434,9 @@ fn clip_commands(id: &str, before: &Clip, after: &Clip) -> Vec<Command> {
     }
     if after.crop != before.crop {
         patch.crop = Some(after.crop);
+    }
+    if after.clip_anim != before.clip_anim {
+        patch.clip_anim = Some(after.clip_anim.clone());
     }
     commands.extend(key_commands(id, before, after));
     if after.text != before.text {
@@ -1990,6 +2001,7 @@ fn copy_commands(source: &Clip, placed: &Clip, track_id: &str, start: f64) -> Ve
             crop: Some(source.crop),
             filters: Some(source.filters.clone()),
             video_effects: Some(source.video_effects.clone()),
+            clip_anim: Some(source.clip_anim.clone()),
             ..ClipPatch::default()
         },
     });
@@ -2182,6 +2194,8 @@ impl Studio {
             sticker_border_width: 14.0,
             sticker_border_tone: 0,
             sticker_busy: false,
+            sfx_category: 0,
+            sfx_query: String::new(),
             host,
         };
         studio.handle(crate::panes::Msg::Settings(
@@ -4756,6 +4770,63 @@ impl Studio {
                 ClipField::BackgroundPaddingY => {
                     text.background_padding_y = value.clamp(0.0, 0.5);
                 }
+                ClipField::GlowStrength => {
+                    text.glow_strength = value.clamp(0.0, 1.0);
+                }
+                ClipField::Curve => {
+                    text.curve = value.clamp(-1.0, 1.0);
+                }
+                ClipField::Karaoke => {
+                    text.karaoke = (value.round().clamp(0.0, 5.0)) as u8;
+                }
+                ClipField::AnimEnter => {
+                    let idx = (value.round().max(0.0) as usize)
+                        .min(model::ClipAnimation::ENTER_IDS.len() - 1);
+                    let anim = clip
+                        .clip_anim
+                        .get_or_insert_with(model::ClipAnimation::default);
+                    anim.enter = model::ClipAnimation::ENTER_IDS[idx].to_owned();
+                    if anim.is_none() {
+                        clip.clip_anim = None;
+                    }
+                }
+                ClipField::AnimEnterDuration => {
+                    if let Some(anim) = clip.clip_anim.as_mut() {
+                        anim.enter_duration = value.clamp(0.05, 5.0);
+                    }
+                }
+                ClipField::AnimExit => {
+                    let idx = (value.round().max(0.0) as usize)
+                        .min(model::ClipAnimation::EXIT_IDS.len() - 1);
+                    let anim = clip
+                        .clip_anim
+                        .get_or_insert_with(model::ClipAnimation::default);
+                    anim.exit = model::ClipAnimation::EXIT_IDS[idx].to_owned();
+                    if anim.is_none() {
+                        clip.clip_anim = None;
+                    }
+                }
+                ClipField::AnimExitDuration => {
+                    if let Some(anim) = clip.clip_anim.as_mut() {
+                        anim.exit_duration = value.clamp(0.05, 5.0);
+                    }
+                }
+                ClipField::AnimLoop => {
+                    let idx = (value.round().max(0.0) as usize)
+                        .min(model::ClipAnimation::LOOP_IDS.len() - 1);
+                    let anim = clip
+                        .clip_anim
+                        .get_or_insert_with(model::ClipAnimation::default);
+                    anim.loop_id = model::ClipAnimation::LOOP_IDS[idx].to_owned();
+                    if anim.is_none() {
+                        clip.clip_anim = None;
+                    }
+                }
+                ClipField::AnimLoopDuration => {
+                    if let Some(anim) = clip.clip_anim.as_mut() {
+                        anim.loop_duration = value.clamp(0.15, 8.0);
+                    }
+                }
             }
             // A media clip has no text; the placeholder must not linger.
             if clip.kind != model::ClipKind::Text {
@@ -4951,6 +5022,7 @@ impl Studio {
                 ClipTextField::Color => text.color = hex_of(value),
                 ClipTextField::StrokeColor => text.stroke_color = hex_rgba(value),
                 ClipTextField::Background => text.background = hex_with_alpha(value),
+                ClipTextField::GlowColor => text.glow_color = hex_of(value),
                 _ => {}
             }
         }
@@ -4975,6 +5047,319 @@ impl Studio {
         self.prefs.title_style = Some(style);
         self.prefs.save(&self.host.dirs);
         self.notify(&t("textPanel.newTitlesUseThisStyle"), false);
+    }
+
+    /// CapCut 1-click "Place Text Behind Subject": finds the overlapping
+    /// background video/still clip beneath the selected title, clones its
+    /// overlapping span onto an overlay lane above the title (muted, with all
+    /// speed/transform/effects preserved), and activates AI Auto Cutout on the
+    /// foreground clone in a single undo step.
+    pub fn place_text_behind_subject(&mut self, target_id: Option<&str>) {
+        self.flush_commit();
+        let chosen_id = target_id
+            .map(str::to_owned)
+            .or_else(|| self.edit_targets().into_iter().next());
+        let Some(title) = chosen_id
+            .and_then(|id| self.clip(&id).cloned())
+            .filter(|clip| clip.kind == model::ClipKind::Text)
+        else {
+            return;
+        };
+        if self.locked(&title.track_id) {
+            return;
+        }
+        let tracks = &self.timeline().tracks;
+        let Some(mut title_row) = tracks.iter().position(|t| t.id == title.track_id) else {
+            return;
+        };
+        let t0 = title.start;
+        let t1 = title.start + title.duration;
+
+        // Locate the topmost non-cutout picture clip overlapping the title,
+        // preferring lanes strictly beneath the title.
+        let mut best_below: Option<(usize, f64, Clip)> = None;
+        let mut best_above: Option<(usize, f64, Clip)> = None;
+        for candidate in &self.timeline().clips {
+            if candidate.id == title.id
+                || candidate.cutout.is_some()
+                || (candidate.kind != model::ClipKind::Video
+                    && candidate.kind != model::ClipKind::Image)
+            {
+                continue;
+            }
+            let ov = t1.min(candidate.start + candidate.duration) - t0.max(candidate.start);
+            if ov < 0.05 {
+                continue;
+            }
+            let Some(row) = tracks.iter().position(|t| t.id == candidate.track_id) else {
+                continue;
+            };
+            if row < title_row {
+                if best_below
+                    .as_ref()
+                    .is_none_or(|(r, best_ov, _)| row > *r || (row == *r && ov > *best_ov))
+                {
+                    best_below = Some((row, ov, candidate.clone()));
+                }
+            } else if best_above
+                .as_ref()
+                .is_none_or(|(r, best_ov, _)| row < *r || (row == *r && ov > *best_ov))
+            {
+                best_above = Some((row, ov, candidate.clone()));
+            }
+        }
+
+        let Some((base_row, _, base)) = best_below.or(best_above) else {
+            self.notify(&t("studio.noVideoBehindTitle"), true);
+            return;
+        };
+
+        let gesture = Some("text-behind-subject");
+        // If the title was accidentally sitting beneath the footage, lift it
+        // onto a lane above the footage first so the 3-layer sandwich works.
+        if base_row >= title_row {
+            let lifted_track = self
+                .timeline()
+                .tracks
+                .iter()
+                .enumerate()
+                .skip(base_row + 1)
+                .find(|(_, track)| {
+                    !self.locked(&track.id)
+                        && !self.timeline().clips.iter().any(|c| {
+                            c.track_id == track.id
+                                && c.start < t1 - 1e-4
+                                && c.start + c.duration > t0 + 1e-4
+                        })
+                })
+                .map(|(_, track)| track.id.clone())
+                .or_else(|| self.apply_in(gesture, Command::AddTrack { bottom: false }));
+            let Some(lifted_track) = lifted_track else {
+                return;
+            };
+            self.apply_in(
+                gesture,
+                Command::MoveClips {
+                    moves: vec![ClipMove {
+                        clip_id: title.id.clone(),
+                        start: title.start,
+                        track_id: lifted_track.clone(),
+                    }],
+                },
+            );
+            let Some(new_row) = self
+                .timeline()
+                .tracks
+                .iter()
+                .position(|t| t.id == lifted_track)
+            else {
+                return;
+            };
+            title_row = new_row;
+        }
+
+        let ov_start = t0.max(base.start);
+        let ov_end = t1.min(base.start + base.duration);
+        let ov_dur = ov_end - ov_start;
+        if ov_dur < 0.05 {
+            return;
+        }
+
+        // Find or create a free unlocked foreground lane above the title.
+        let fg_track = self
+            .timeline()
+            .tracks
+            .iter()
+            .enumerate()
+            .skip(title_row + 1)
+            .find(|(_, track)| {
+                !self.locked(&track.id)
+                    && !self.timeline().clips.iter().any(|c| {
+                        c.track_id == track.id
+                            && c.start < ov_end - 1e-4
+                            && c.start + c.duration > ov_start + 1e-4
+                    })
+            })
+            .map(|(_, track)| track.id.clone())
+            .or_else(|| self.apply_in(gesture, Command::AddTrack { bottom: false }));
+        let Some(fg_track) = fg_track else {
+            return;
+        };
+
+        let dt = ov_start - base.start;
+        let mut trimmed = base.clone();
+        trimmed.start = ov_start;
+        trimmed.duration = ov_dur;
+        trimmed.source_start = base.source_start + dt * base.speed;
+        trimmed.muted = Some(true);
+        trimmed.fade_in = 0.0;
+        trimmed.fade_out = 0.0;
+        if base.duration > 1e-6 {
+            trimmed.keys = base
+                .keys
+                .iter()
+                .filter_map(|key| {
+                    let remapped = (key.at * base.duration - dt) / ov_dur;
+                    if (-1e-4..=1.0001).contains(&remapped) {
+                        let mut k = key.clone();
+                        k.at = remapped.clamp(0.0, 1.0);
+                        Some(k)
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+        }
+
+        let Some(fg_id) = self.place_copy(&trimmed, &fg_track, ov_start, gesture) else {
+            if let Some(session) = self.session.as_mut() {
+                session.end_gesture();
+            }
+            return;
+        };
+
+        self.apply_in(
+            gesture,
+            Command::Batch {
+                commands: vec![
+                    Command::UpdateClip {
+                        clip_id: fg_id.clone(),
+                        patch: ClipPatch {
+                            name: Some(format!("{} (Subject)", base.name)),
+                            muted: Some(true),
+                            ..Default::default()
+                        },
+                    },
+                    Command::SetClipCutout {
+                        clip_id: fg_id,
+                        cutout: Some(model::Cutout {
+                            mode: model::CutoutMode::Auto,
+                            subject: model::Subject::Auto,
+                            feather: 0.012,
+                            strokes: Vec::new(),
+                        }),
+                    },
+                ],
+            },
+        );
+        if let Some(session) = self.session.as_mut() {
+            session.end_gesture();
+        }
+        self.selection = vec![title.id];
+        self.notify(&t("studio.placedBehindSubject"), false);
+    }
+
+    /// CapCut 1-click AI Motion Tracking: scans the underlying video clip from
+    /// the current playhead frame forward and backward, tracking the target
+    /// patch under `(0.5 + offset_x, 0.5 + offset_y)`, and writes smoothed
+    /// `OffsetX` / `OffsetY` / `Scale` keyframes onto the selected Sticker,
+    /// Title, or PiP overlay clip in a single Undo step.
+    pub fn motion_track_selected(&mut self, target_id: Option<&str>) {
+        self.flush_commit();
+        let chosen_id = target_id
+            .map(str::to_owned)
+            .or_else(|| self.edit_targets().into_iter().next());
+        let Some(overlay) = chosen_id.and_then(|id| self.clip(&id).cloned()) else {
+            return;
+        };
+        if self.locked(&overlay.track_id)
+            || !matches!(
+                overlay.kind,
+                model::ClipKind::Text
+                    | model::ClipKind::Shape
+                    | model::ClipKind::Image
+                    | model::ClipKind::Video
+            )
+        {
+            return;
+        }
+        let tracks = &self.timeline().tracks;
+        let Some(overlay_row) = tracks.iter().position(|t| t.id == overlay.track_id) else {
+            return;
+        };
+        let t0 = overlay.start;
+        let t1 = overlay.start + overlay.duration;
+
+        // Locate the topmost Video clip strictly beneath `overlay_row` that overlaps `overlay`.
+        let mut best_base: Option<(usize, f64, Clip)> = None;
+        for candidate in &self.timeline().clips {
+            if candidate.id == overlay.id || candidate.kind != model::ClipKind::Video {
+                continue;
+            }
+            let ov = t1.min(candidate.start + candidate.duration) - t0.max(candidate.start);
+            if ov < 0.10 {
+                continue;
+            }
+            let Some(row) = tracks.iter().position(|t| t.id == candidate.track_id) else {
+                continue;
+            };
+            if row < overlay_row
+                && best_base
+                    .as_ref()
+                    .is_none_or(|(r, best_ov, _)| row > *r || (row == *r && ov > *best_ov))
+            {
+                best_base = Some((row, ov, candidate.clone()));
+            }
+        }
+        let Some((_, _, base)) = best_base else {
+            self.notify(&t("studio.noVideoBeneathToTrack"), true);
+            return;
+        };
+        let Some(media_path) = self
+            .project()
+            .media_by_id(&base.media_id)
+            .map(|m| m.path.clone())
+        else {
+            return;
+        };
+
+        let ov_start = t0.max(base.start);
+        let ov_end = t1.min(base.start + base.duration);
+        let ov_dur = (ov_end - ov_start).max(0.05);
+        let src_start = base.source_start + (ov_start - base.start) * base.speed;
+        let src_span = (ov_dur * base.speed).max(0.05);
+        let ref_frac = ((f64::from(self.playhead) - ov_start) / ov_dur).clamp(0.0, 1.0);
+        let anchor_u = (0.5 + overlay.offset_x).clamp(0.05, 0.95);
+        let anchor_v = (0.5 + overlay.offset_y).clamp(0.05, 0.95);
+        let ov_frac_start = ((ov_start - overlay.start) / overlay.duration.max(1e-6)).clamp(0.0, 1.0);
+        let ov_frac_end = ((ov_end - overlay.start) / overlay.duration.max(1e-6)).clamp(0.0, 1.0);
+        let overlay_id = overlay.id.clone();
+        let base_scale = overlay.scale;
+
+        self.notify(&t("studio.trackingMotion"), false);
+        spawn_in_project(
+            move || {
+                chillstudio_host::tracker::track_region_in_video(
+                    &media_path,
+                    src_start,
+                    src_span,
+                    ref_frac,
+                    anchor_u,
+                    anchor_v,
+                )
+            },
+            move |studio, _, _, result| match result {
+                Ok(samples) => {
+                    if studio.clip(&overlay_id).is_none() {
+                        return;
+                    }
+                    let commands = chillstudio_host::tracker::motion_track_commands(
+                        &overlay_id,
+                        base_scale,
+                        ov_frac_start,
+                        ov_frac_end,
+                        &samples,
+                    );
+                    if !commands.is_empty() {
+                        studio.apply(Command::Batch { commands });
+                        studio.notify(&t("studio.motionTrackApplied"), false);
+                    }
+                }
+                Err(err) => {
+                    studio.notify(&err, true);
+                }
+            },
+        );
     }
 
     /// The inspector's gesture is over: what differs between the echo and
@@ -7813,6 +8198,88 @@ impl Studio {
         self.place_custom_sticker_info(&info, probed.as_ref());
     }
 
+    pub fn set_sfx_category(&mut self, category: i32) {
+        self.sfx_category = category.clamp(0, 6);
+        self.sfx_query.clear();
+    }
+
+    pub fn set_sfx_query(&mut self, query: &str) {
+        self.sfx_query = query.to_owned();
+    }
+
+    /// Synthesises (or reuses cached) 48 kHz stereo `.wav` for `id`, adds it
+    /// to the project under `MediaOrigin::Processed`, and places it on a free
+    /// audio lane at the playhead in one undo step.
+    pub fn place_sfx(&mut self, id: &str) {
+        if self.session.is_none() {
+            return;
+        }
+        let Ok((wav_path, spec)) = chillstudio_host::sfx::ensure_sfx_wav(&self.host.dirs, id)
+        else {
+            return;
+        };
+        let path_str = wav_path.to_string_lossy().into_owned();
+        let dur = f64::from(spec.duration.max(0.08));
+        let item = chillstudio_project::commands::NewMedia {
+            path: path_str.clone(),
+            name: spec.name.to_owned(),
+            duration: Some(dur),
+            kind: model::MediaKind::Audio,
+            width: None,
+            height: None,
+            frame_rate: None,
+            frame_rate_fraction: None,
+            video_codec: None,
+            audio_codec: Some("pcm_s16le".to_owned()),
+            has_audio: true,
+            audio_tracks: Vec::new(),
+            origin: Some(model::MediaOrigin::Processed),
+            color_space: model::ColorSpace::Sdr,
+        };
+        if let Some(session) = self.session.as_mut() {
+            session.end_gesture();
+        }
+        let media_id = self
+            .apply_within("place-sfx", Command::AddMedia { item })
+            .or_else(|| {
+                self.project()
+                    .media
+                    .iter()
+                    .find(|m| m.path == path_str)
+                    .map(|m| m.id.clone())
+            });
+        let Some(media_id) = media_id else {
+            return;
+        };
+        let start = f64::from(self.playhead.max(0.0));
+        if let Some(clip_id) = self.apply_within(
+            "place-sfx",
+            Command::AddClipAtFirstFree { media_id, start },
+        ) {
+            self.selection = vec![clip_id];
+        }
+        if let Some(session) = self.session.as_mut() {
+            session.end_gesture();
+        }
+    }
+
+    /// 1-Click Auto Ducking: lowers the selected audio/music clip's volume
+    /// smoothly whenever dialogue or captions occur on sibling tracks.
+    pub fn auto_duck_selected(&mut self) {
+        let target = self.sole_selection();
+        let commands = chillstudio_host::copilot::compute_auto_duck_commands(
+            self.project(),
+            target.as_deref(),
+        );
+        if commands.is_empty() {
+            self.notify(&t("clipInspector.autoDuckNothingFound"), true);
+            return;
+        }
+        let duck_points = commands.len().saturating_sub(1);
+        self.apply(Command::Batch { commands });
+        self.notify(&tf("clipInspector.autoDuckApplied", &[&duck_points]), false);
+    }
+
     fn place_custom_sticker_info(
         &mut self,
         info: &chillstudio_host::stickers::CustomStickerInfo,
@@ -8223,6 +8690,28 @@ impl Studio {
                 })
                 .collect();
             sync(&models.custom_stickers, rows);
+        }
+        editor.set_sfx_category(self.sfx_category);
+        editor.set_sfx_query(self.sfx_query.as_str().into());
+        {
+            let q = self.sfx_query.trim().to_lowercase();
+            let cat = self.sfx_category;
+            let sfx_rows: Vec<SfxItemData> = chillstudio_host::sfx::BUILTIN_SFX
+                .iter()
+                .filter(|spec| cat == 0 || spec.category.index() == cat)
+                .filter(|spec| {
+                    q.is_empty()
+                        || spec.name.to_lowercase().contains(&q)
+                        || spec.id.contains(&q)
+                })
+                .map(|spec| SfxItemData {
+                    id: spec.id.into(),
+                    name: spec.name.into(),
+                    duration: format!("{:.2}s", spec.duration).into(),
+                    category: spec.category.index(),
+                })
+                .collect();
+            sync(&models.sfx_items, sfx_rows);
         }
         editor.set_inspector_jump_tab(self.inspector_jump.1.into());
         editor.set_inspector_jump_section(self.inspector_jump.2.into());
@@ -9290,6 +9779,12 @@ impl Studio {
         let fill = colour_of(&text.color);
         let stroke = colour_of(&text.stroke_color);
         let plate = colour_of(&text.background);
+        let glow = if text.glow_color.trim().is_empty() {
+            fill
+        } else {
+            colour_of(&text.glow_color)
+        };
+        let clip_anim = clip.clip_anim.clone().unwrap_or_default();
         let analysis = clip.cutout.as_ref().and_then(|cutout| {
             self.cutout_jobs
                 .get(&Self::analysis_key(&clip.media_id, cutout.subject))
@@ -9377,6 +9872,17 @@ impl Studio {
             tracking: text.tracking as f32,
             text_width: text.max_width as f32,
             text_height: text.max_height as f32,
+            glow_strength: text.glow_strength as f32,
+            glow,
+            glow_hex: hex_of(glow).into(),
+            curve: text.curve as f32,
+            karaoke: i32::from(text.karaoke),
+            anim_enter: clip_anim.enter_index() as i32,
+            anim_enter_duration: clip_anim.enter_duration as f32,
+            anim_exit: clip_anim.exit_index() as i32,
+            anim_exit_duration: clip_anim.exit_duration as f32,
+            anim_loop: clip_anim.loop_index() as i32,
+            anim_loop_duration: clip_anim.loop_duration as f32,
             cutout: match &clip.cutout {
                 None => 0,
                 Some(cutout) if cutout.mode == model::CutoutMode::Auto => 1,
@@ -9933,6 +10439,13 @@ impl Studio {
                 self.merge_blocked().is_none(),
             ),
             action(
+                "compound",
+                t("studio.createCompoundClip"),
+                Glyph::Fold,
+                &platform::keys(&["Alt", "G"]),
+                !locked && self.merge_job.is_none() && !self.host.exporter.is_busy(),
+            ),
+            action(
                 "freeze",
                 "Freeze frame".into(),
                 Glyph::Frame,
@@ -9953,6 +10466,55 @@ impl Studio {
             ),
             rule(),
         ];
+        if self.compound_timeline_for(clip).is_some() {
+            rows.push(action(
+                "open-compound",
+                t("studio.openCompoundTimeline"),
+                Glyph::Rows,
+                "",
+                true,
+            ));
+            rows.push(action(
+                "unpack-compound",
+                t("studio.unpackCompoundClip"),
+                Glyph::Split,
+                &platform::keys(&["Alt", "Shift", "G"]),
+                !locked,
+            ));
+            rows.push(rule());
+        }
+        if clip.kind == model::ClipKind::Text {
+            rows.push(action(
+                "text-behind",
+                t("textPanel.placeBehindSubject"),
+                Glyph::Sparkle,
+                "",
+                !locked,
+            ));
+            rows.push(rule());
+        }
+        if matches!(
+            clip.kind,
+            model::ClipKind::Text
+                | model::ClipKind::Shape
+                | model::ClipKind::Image
+                | model::ClipKind::Video
+        ) && self
+            .timeline()
+            .tracks
+            .iter()
+            .position(|t| t.id == clip.track_id)
+            .is_some_and(|row| row > 0)
+        {
+            rows.push(action(
+                "motion-track",
+                t("clipInspector.trackVideo"),
+                Glyph::Axis,
+                "",
+                !locked,
+            ));
+            rows.push(rule());
+        }
         // One slot, two verbs: the sound is either on its picture or off it.
         // Shown on every video clip, so the verb is where a person looks for
         // it, and greyed rather than gone when the file has no sound.
@@ -10586,6 +11148,8 @@ impl Studio {
                 let after = self.sole_selection();
                 self.paste_clips(after.as_deref());
             }
+            "compound" => self.create_compound_clip(),
+            "unpack-compound" => self.unpack_compound_clip(None),
             _ => {}
         }
     }
@@ -10676,6 +11240,16 @@ impl Studio {
             }
             "freeze" => self.freeze_at_playhead(),
             "merge" => self.merge(),
+            "compound" => {
+                if !self.selection.iter().any(|s| s == id) {
+                    self.selection = vec![id.to_owned()];
+                }
+                self.create_compound_clip();
+            }
+            "open-compound" => self.open_compound_timeline(id),
+            "unpack-compound" => self.unpack_compound_clip(Some(id)),
+            "text-behind" => self.place_text_behind_subject(Some(id)),
+            "motion-track" => self.motion_track_selected(Some(id)),
             // The menu opens the clip's Enhance in the inspector, where its
             // switch starts it and later turns it off and on again.
             "enhance" => {

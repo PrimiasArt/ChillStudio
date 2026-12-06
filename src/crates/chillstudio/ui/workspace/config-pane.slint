@@ -192,6 +192,8 @@ export component ConfigPane inherits Rectangle {
     in property <[string]> font-families;
     callback import-font();
     callback text-style-default();
+    callback text-place-behind-subject();
+    callback clip-motion-track();
 
     /// The cutout's brush and controls; see Editor.
     in property <int> brush-tool;
@@ -207,6 +209,7 @@ export component ConfigPane inherits Rectangle {
     callback clip-enhance-set(on: bool);
     callback transition-remove();
     callback transition-duration-set(seconds: float);
+    callback auto-duck();
 
 
     // The tab strip follows the selection, and stays short: three tabs at
@@ -634,6 +637,7 @@ export component ConfigPane inherits Rectangle {
                         cutout-painting(on) => { root.cutout-painting(on); }
                         cutout-subject(index) => { root.cutout-subject(index); }
                         cutout-clear => { root.cutout-clear(); }
+                        motion-track => { root.clip-motion-track(); }
                     }
 
                     if !root.is-image && !root.is-shape: SpeedPanel {
@@ -674,6 +678,8 @@ export component ConfigPane inherits Rectangle {
                     commit => { root.clip-commit(); }
                     import-font => { root.import-font(); }
                     set-default => { root.text-style-default(); }
+                    place-behind-subject => { root.text-place-behind-subject(); }
+                    motion-track => { root.clip-motion-track(); }
                 }
 
                 // Audio: the level and fades, then the voice and room chain
@@ -684,6 +690,7 @@ export component ConfigPane inherits Rectangle {
                         audio-tracks: root.audio-tracks;
                         set(field, value) => { root.clip-set(field, value); }
                         commit => { root.clip-commit(); }
+                        auto-duck => { root.auto-duck(); }
                     }
                     // A sound clip's speed, under its level and fades: one
                     // knob is not a page of its own. A picture's sound

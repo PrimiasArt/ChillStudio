@@ -1,0 +1,19 @@
+[[probe]]
+name = "default circle keeps centre"
+input = [0.8, 0.5, 0.3, 1]
+tolerance = 0.02
+expect = [0.8, 0.5, 0.3, 1.0]
+
+[[probe]]
+name = "minimum"
+at = "min"
+input = [0.8, 0.5, 0.3, 1]
+tolerance = 0.02
+expect = [0.8, 0.5, 0.3, 1.0]
+
+[[probe]]
+name = "maximum inverted star feathered"
+at = "max"
+input = [0.8, 0.5, 0.3, 1]
+tolerance = 0.025
+expect = [0.8, 0.5, 0.3, 0.090826]

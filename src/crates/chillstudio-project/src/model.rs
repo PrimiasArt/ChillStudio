@@ -1343,6 +1343,165 @@ pub struct TextStyle {
     /// can be a band of a fixed size whatever is written on it.
     /// https://github.com/PrimiasArt/ChillStudio/issues/119
     pub max_height: f64,
+    /// Luminous neon halo strength around the glyphs (`0.0..=1.0`); omitted when zero.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub glow_strength: f64,
+    /// Optional hex colour (`#rrggbb`) for the neon halo; empty falls back to [`Self::color`].
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub glow_color: String,
+    /// Circular arc bend (`-1.0..=1.0`): positive arches upward, negative smiles downward.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub curve: f64,
+    /// Dynamic word-by-word caption mode (`0` Off, `1` Gold, `2` Green, `3` Cyan, `4` Pink, `5` Word Reveal).
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub karaoke: u8,
+}
+
+fn is_zero_f64(value: &f64) -> bool {
+    value.abs() < 1e-9
+}
+
+fn is_zero_u8(value: &u8) -> bool {
+    *value == 0
+}
+
+fn default_anim_dur() -> f64 {
+    0.45
+}
+
+fn default_loop_dur() -> f64 {
+    1.2
+}
+
+/// CapCut-style one-click entrance (`In`), exit (`Out`), and continuous (`Loop`)
+/// preset animations attached to a visual clip.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ClipAnimation {
+    /// Entrance preset id (e.g. `"pop-bounce"`, `"slide-up"`); empty for none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub enter: String,
+    /// Entrance duration in seconds (`0.05..=5.0`).
+    #[serde(default = "default_anim_dur")]
+    pub enter_duration: f64,
+    /// Exit preset id (e.g. `"pop-out"`, `"fade-out"`); empty for none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub exit: String,
+    /// Exit duration in seconds (`0.05..=5.0`).
+    #[serde(default = "default_anim_dur")]
+    pub exit_duration: f64,
+    /// Continuous loop preset id (e.g. `"pulse"`, `"pendulum"`, `"heartbeat"`); empty for none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub loop_id: String,
+    /// Loop cycle period in seconds (`0.15..=8.0`).
+    #[serde(default = "default_loop_dur")]
+    pub loop_duration: f64,
+}
+
+impl Default for ClipAnimation {
+    fn default() -> Self {
+        Self {
+            enter: String::new(),
+            enter_duration: default_anim_dur(),
+            exit: String::new(),
+            exit_duration: default_anim_dur(),
+            loop_id: String::new(),
+            loop_duration: default_loop_dur(),
+        }
+    }
+}
+
+impl ClipAnimation {
+    /// Ordered entrance preset IDs (`0` = none).
+    pub const ENTER_IDS: [&'static str; 12] = [
+        "",
+        "fade-in",
+        "pop-bounce",
+        "zoom-in",
+        "zoom-drop",
+        "slide-up",
+        "slide-down",
+        "slide-left",
+        "slide-right",
+        "spin-in",
+        "elastic-up",
+        "whip-tilt",
+    ];
+
+    /// Ordered exit preset IDs (`0` = none).
+    pub const EXIT_IDS: [&'static str; 10] = [
+        "",
+        "fade-out",
+        "pop-out",
+        "zoom-out",
+        "slide-down",
+        "slide-up",
+        "slide-left",
+        "slide-right",
+        "spin-out",
+        "collapse",
+    ];
+
+    /// Ordered continuous loop preset IDs (`0` = none).
+    pub const LOOP_IDS: [&'static str; 10] = [
+        "",
+        "pulse",
+        "heartbeat",
+        "pendulum",
+        "float",
+        "bounce-loop",
+        "jiggle",
+        "shake",
+        "flicker",
+        "spin-loop",
+    ];
+
+    /// True when none of `enter`, `exit`, or `loop_id` is enabled.
+    pub fn is_none(&self) -> bool {
+        self.enter.is_empty() && self.exit.is_empty() && self.loop_id.is_empty()
+    }
+
+    /// Clamps durations and normalises unknown IDs back to empty.
+    pub fn tidy(mut self) -> Self {
+        let finite = |v: f64, d: f64| if v.is_finite() { v } else { d };
+        if !Self::ENTER_IDS.contains(&self.enter.as_str()) {
+            self.enter.clear();
+        }
+        if !Self::EXIT_IDS.contains(&self.exit.as_str()) {
+            self.exit.clear();
+        }
+        if !Self::LOOP_IDS.contains(&self.loop_id.as_str()) {
+            self.loop_id.clear();
+        }
+        self.enter_duration = finite(self.enter_duration, default_anim_dur()).clamp(0.05, 5.0);
+        self.exit_duration = finite(self.exit_duration, default_anim_dur()).clamp(0.05, 5.0);
+        self.loop_duration = finite(self.loop_duration, default_loop_dur()).clamp(0.15, 8.0);
+        self
+    }
+
+    /// Index of [`Self::enter`] in [`Self::ENTER_IDS`].
+    pub fn enter_index(&self) -> usize {
+        Self::ENTER_IDS
+            .iter()
+            .position(|&id| id == self.enter)
+            .unwrap_or(0)
+    }
+
+    /// Index of [`Self::exit`] in [`Self::EXIT_IDS`].
+    pub fn exit_index(&self) -> usize {
+        Self::EXIT_IDS
+            .iter()
+            .position(|&id| id == self.exit)
+            .unwrap_or(0)
+    }
+
+    /// Index of [`Self::loop_id`] in [`Self::LOOP_IDS`].
+    pub fn loop_index(&self) -> usize {
+        Self::LOOP_IDS
+            .iter()
+            .position(|&id| id == self.loop_id)
+            .unwrap_or(0)
+    }
 }
 
 impl TextStyle {
@@ -1367,6 +1526,9 @@ impl TextStyle {
             finite(self.background_padding_x, base.background_padding_x).max(0.0);
         self.background_padding_y =
             finite(self.background_padding_y, base.background_padding_y).max(0.0);
+        self.glow_strength = finite(self.glow_strength, 0.0).clamp(0.0, 1.0);
+        self.curve = finite(self.curve, 0.0).clamp(-1.0, 1.0);
+        self.karaoke = self.karaoke.min(5);
         self
     }
 }
@@ -1393,6 +1555,10 @@ impl Default for TextStyle {
             tracking: 0.0,
             max_width: 0.0,
             max_height: 0.0,
+            glow_strength: 0.0,
+            glow_color: String::new(),
+            curve: 0.0,
+            karaoke: 0,
         }
     }
 }
@@ -1671,6 +1837,10 @@ pub struct Clip {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "wire::maybe")]
     pub shape: Option<ShapeStyle>,
+    /// CapCut-style preset animations (`In`, `Out`, `Loop`), omitted when none are active.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "wire::maybe")]
+    pub clip_anim: Option<ClipAnimation>,
     /// Fields this build does not know, kept so a document written by a
     /// newer or a different build round-trips through this one intact.
     #[serde(flatten, default, skip_serializing_if = "Map::is_empty")]
@@ -1767,6 +1937,7 @@ impl Clip {
             enhanced: None,
             text: None,
             shape: None,
+            clip_anim: None,
             extra: Map::new(),
         }
     }
@@ -1840,6 +2011,11 @@ impl Clip {
         }
         self.text = self.text.take().map(TextStyle::tidy);
         self.shape = self.shape.take().map(ShapeStyle::tidy);
+        self.clip_anim = self
+            .clip_anim
+            .take()
+            .map(ClipAnimation::tidy)
+            .filter(|a| !a.is_none());
         if self.muted == Some(false) {
             self.muted = None;
         }

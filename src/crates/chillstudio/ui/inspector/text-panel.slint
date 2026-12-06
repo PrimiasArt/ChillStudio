@@ -46,6 +46,11 @@ export component TextPanel inherits VerticalLayout {
     callback import-font();
     /// Keep this title's look for new titles and captions.
     callback set-default();
+    /// Sandwich this title between the underlying video and an automatic
+    /// foreground subject cutout clone.
+    callback place-behind-subject();
+    /// Pin this title's position onto a moving target in the video beneath it.
+    callback motion-track();
 
     /// Several titles selected together: every knob writes to all of them
     /// and the words, each title's own, are not offered.
@@ -81,6 +86,50 @@ export component TextPanel inherits VerticalLayout {
     property <float> offset-x;
     property <float> offset-y;
     property <int> weight-index;
+    property <float> glow-strength;
+    property <float> curve;
+    property <float> anim-in-dur;
+    property <float> anim-out-dur;
+    property <float> anim-loop-dur;
+
+    property <[string]> enter-options: [
+        I18n.t("common.none"),
+        "Fade In",
+        "Pop Bounce",
+        "Zoom In",
+        "Zoom Drop",
+        "Slide Up",
+        "Slide Down",
+        "Slide Left",
+        "Slide Right",
+        "Spin In",
+        "Elastic Up",
+        "Whip Tilt",
+    ];
+    property <[string]> exit-options: [
+        I18n.t("common.none"),
+        "Fade Out",
+        "Pop Out",
+        "Zoom Out",
+        "Slide Down",
+        "Slide Up",
+        "Slide Left",
+        "Slide Right",
+        "Spin Out",
+        "Collapse",
+    ];
+    property <[string]> loop-options: [
+        I18n.t("common.none"),
+        "Pulse",
+        "Heartbeat",
+        "Pendulum",
+        "Float",
+        "Bounce",
+        "Jiggle",
+        "Shake",
+        "Neon Flicker",
+        "Spin 360°",
+    ];
 
     property <[float]> weights: [400, 500, 600, 700];
     /// The label column of the rows whose label is two words.
@@ -108,6 +157,11 @@ export component TextPanel inherits VerticalLayout {
         root.weight-index = root.selected.font-weight >= 700 ? 3
             : root.selected.font-weight >= 600 ? 2
             : root.selected.font-weight >= 500 ? 1 : 0;
+        root.glow-strength = root.selected.glow-strength;
+        root.curve = root.selected.curve;
+        root.anim-in-dur = root.selected.anim-enter-duration;
+        root.anim-out-dur = root.selected.anim-exit-duration;
+        root.anim-loop-dur = root.selected.anim-loop-duration;
     }
 
     init => { root.seed(); }
@@ -683,6 +737,170 @@ export component TextPanel inherits VerticalLayout {
             unit-scale: 100;
             changed(v) => { root.set(ClipField.offset-y, v); root.commit(); }
         }
+
+        if !root.batch: Row {
+            label: I18n.t("textPanel.depthLayer");
+            label-width: root.label-w;
+            Button {
+                label: I18n.t("textPanel.placeBehindSubject");
+                ghost: true;
+                clicked => { root.place-behind-subject(); }
+            }
+        }
+
+        if !root.batch: Row {
+            label: I18n.t("clipInspector.motionTrack");
+            label-width: root.label-w;
+            Button {
+                label: I18n.t("clipInspector.trackVideo");
+                ghost: true;
+                clicked => { root.motion-track(); }
+            }
+        }
+        }
+    }
+
+    // ── CapCut Dynamic Karaoke, Neon Glow & Curved Text ──────────────────
+    Section {
+        fx := SectionHeader {
+            title: I18n.t("textPanel.karaokeAndFx");
+            collapsible: true;
+            summary: root.selected.karaoke > 0 ? I18n.t("textPanel.karaokeMode")
+                : (root.glow-strength > 0 || root.curve != 0) ? "FX" : I18n.t("common.none");
+        }
+
+        if fx.open: SectionBody {
+            Row {
+                label: I18n.t("textPanel.karaokeMode");
+                label-width: root.label-w;
+                Select {
+                    options: [
+                        I18n.t("common.off"),
+                        I18n.t("textPanel.karaokeGold"),
+                        I18n.t("textPanel.karaokeGreen"),
+                        I18n.t("textPanel.karaokeCyan"),
+                        I18n.t("textPanel.karaokePink"),
+                        I18n.t("textPanel.wordReveal"),
+                    ];
+                    current: root.selected.karaoke;
+                    changed(index) => { root.set(ClipField.karaoke, index); root.commit(); }
+                }
+            }
+
+            Param {
+                label: I18n.t("textPanel.neonGlow");
+                value <=> root.glow-strength;
+                minimum: 0;
+                maximum: 1;
+                step: 0.02;
+                default-value: 0;
+                fmt: ParamFormat.fraction;
+                unit: "%";
+                unit-scale: 100;
+                changed(v) => { root.set(ClipField.glow-strength, v); root.commit(); }
+            }
+
+            if root.selected.glow-strength > 0.005: ColourField {
+                label: I18n.t("textPanel.glowColor");
+                value: root.selected.glow;
+                alpha: false;
+                changed(shade) => {
+                    root.set-colour(ClipTextField.glow-color, shade);
+                    root.commit();
+                }
+            }
+
+            Param {
+                label: I18n.t("textPanel.curveArc");
+                value <=> root.curve;
+                minimum: -1;
+                maximum: 1;
+                step: 0.02;
+                default-value: 0;
+                fmt: ParamFormat.centred;
+                unit: "%";
+                unit-scale: 100;
+                changed(v) => { root.set(ClipField.curve, v); root.commit(); }
+            }
+        }
+    }
+
+    // ── CapCut Animation (In / Out / Loop) ───────────────────────────────
+    Section {
+        anim := SectionHeader {
+            title: I18n.t("clipInspector.animation");
+            collapsible: true;
+            summary: (root.selected.anim-enter == 0 && root.selected.anim-exit == 0 && root.selected.anim-loop == 0)
+                ? I18n.t("common.none")
+                : root.enter-options[Math.clamp(root.selected.anim-enter, 0, root.enter-options.length - 1)];
+        }
+
+        if anim.open: SectionBody {
+            Row {
+                label: I18n.t("clipInspector.animIn");
+                label-width: root.label-w;
+                Select {
+                    options: root.enter-options;
+                    current: root.selected.anim-enter;
+                    changed(index) => { root.set(ClipField.anim-enter, index); root.commit(); }
+                }
+            }
+
+            if root.selected.anim-enter > 0: Param {
+                label: I18n.t("clipInspector.inDuration");
+                value <=> root.anim-in-dur;
+                minimum: 0.05;
+                maximum: Math.max(0.1, Math.min(5.0, root.selected.duration * 0.5));
+                step: 0.05;
+                default-value: 0.45;
+                fmt: ParamFormat.seconds2;
+                unit: "s";
+                changed(v) => { root.set(ClipField.anim-enter-duration, v); root.commit(); }
+            }
+
+            Row {
+                label: I18n.t("clipInspector.animOut");
+                label-width: root.label-w;
+                Select {
+                    options: root.exit-options;
+                    current: root.selected.anim-exit;
+                    changed(index) => { root.set(ClipField.anim-exit, index); root.commit(); }
+                }
+            }
+
+            if root.selected.anim-exit > 0: Param {
+                label: I18n.t("clipInspector.outDuration");
+                value <=> root.anim-out-dur;
+                minimum: 0.05;
+                maximum: Math.max(0.1, Math.min(5.0, root.selected.duration * 0.5));
+                step: 0.05;
+                default-value: 0.45;
+                fmt: ParamFormat.seconds2;
+                unit: "s";
+                changed(v) => { root.set(ClipField.anim-exit-duration, v); root.commit(); }
+            }
+
+            Row {
+                label: I18n.t("clipInspector.animLoop");
+                label-width: root.label-w;
+                Select {
+                    options: root.loop-options;
+                    current: root.selected.anim-loop;
+                    changed(index) => { root.set(ClipField.anim-loop, index); root.commit(); }
+                }
+            }
+
+            if root.selected.anim-loop > 0: Param {
+                label: I18n.t("clipInspector.loopSpeed");
+                value <=> root.anim-loop-dur;
+                minimum: 0.15;
+                maximum: 5.0;
+                step: 0.05;
+                default-value: 1.2;
+                fmt: ParamFormat.seconds2;
+                unit: "s";
+                changed(v) => { root.set(ClipField.anim-loop-duration, v); root.commit(); }
+            }
         }
     }
 }

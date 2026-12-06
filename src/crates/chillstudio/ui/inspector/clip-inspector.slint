@@ -952,6 +952,7 @@ export component VideoPanel inherits VerticalLayout {
     /// What the automatic cutout keeps: 0 auto, 1 person, 2 object.
     callback cutout-subject(index: int);
     callback cutout-clear();
+    callback motion-track();
 
     /// A shape is a figure, not footage: there is no background to take
     /// away and nothing to crop off its edges, so those sections stay out
@@ -974,6 +975,18 @@ export component VideoPanel inherits VerticalLayout {
     /// Where the chroma key is on the chain, -1 for nowhere; its screen
     /// colour is a knob of its own, drawn below as a swatch.
     property <int> keyer-index: root.keyer-at("chillstudio.chroma-key");
+    /// Where the geometric shape mask is on the chain, -1 for nowhere.
+    property <int> mask-index: root.keyer-at("chillstudio.shape-mask");
+    property <int> beauty-index: root.keyer-at("chillstudio.beauty-retouch");
+    property <int> relight-index: root.keyer-at("chillstudio.studio-relight");
+    property <[string]> mask-shapes: [
+        "Linear Split",
+        "Mirror Band",
+        "Circle",
+        "Rectangle",
+        "Heart",
+        "Star",
+    ];
     /// 0 off, 1 on: whether the chroma key is.
     property <int> keyer: root.keyer-index >= 0 ? 1 : 0;
     /// The Mode row: 0 off, 1 automatic, 2 custom, 3 chroma key. A key on
@@ -1008,6 +1021,48 @@ export component VideoPanel inherits VerticalLayout {
     property <float> crop-right;
     property <float> crop-bottom;
     property <float> feather;
+    property <float> anim-in-dur;
+    property <float> anim-out-dur;
+    property <float> anim-loop-dur;
+
+    property <[string]> enter-options: [
+        I18n.t("common.none"),
+        "Fade In",
+        "Pop Bounce",
+        "Zoom In",
+        "Zoom Drop",
+        "Slide Up",
+        "Slide Down",
+        "Slide Left",
+        "Slide Right",
+        "Spin In",
+        "Elastic Up",
+        "Whip Tilt",
+    ];
+    property <[string]> exit-options: [
+        I18n.t("common.none"),
+        "Fade Out",
+        "Pop Out",
+        "Zoom Out",
+        "Slide Down",
+        "Slide Up",
+        "Slide Left",
+        "Slide Right",
+        "Spin Out",
+        "Collapse",
+    ];
+    property <[string]> loop-options: [
+        I18n.t("common.none"),
+        "Pulse",
+        "Heartbeat",
+        "Pendulum",
+        "Float",
+        "Bounce",
+        "Jiggle",
+        "Shake",
+        "Neon Flicker",
+        "Spin 360°",
+    ];
 
     function seed() {
         root.feather = root.selected.cutout-feather;
@@ -1022,6 +1077,9 @@ export component VideoPanel inherits VerticalLayout {
         root.crop-top = root.selected.crop-top;
         root.crop-right = root.selected.crop-right;
         root.crop-bottom = root.selected.crop-bottom;
+        root.anim-in-dur = root.selected.anim-enter-duration;
+        root.anim-out-dur = root.selected.anim-exit-duration;
+        root.anim-loop-dur = root.selected.anim-loop-duration;
     }
 
     property <[string]> blends: [
@@ -1133,6 +1191,15 @@ export component VideoPanel inherits VerticalLayout {
                 unit-scale: 100;
                 changed(v) => { root.set(ClipField.stretch-y, v); root.commit(); }
             }
+
+            Row {
+                label: I18n.t("clipInspector.motionTrack");
+                Button {
+                    label: I18n.t("clipInspector.trackVideo");
+                    ghost: true;
+                    clicked => { root.motion-track(); }
+                }
+            }
         }
     }
 
@@ -1179,6 +1246,81 @@ export component VideoPanel inherits VerticalLayout {
                 label: I18n.t("clipInspector.flipVertical");
                 checked: root.selected.flip-v;
                 toggled(on) => { root.set(ClipField.flip-v, on ? 1 : 0); root.commit(); }
+            }
+        }
+    }
+
+    Section {
+        anim := SectionHeader {
+            title: I18n.t("clipInspector.animation");
+            collapsible: true;
+            summary: (root.selected.anim-enter == 0 && root.selected.anim-exit == 0 && root.selected.anim-loop == 0)
+                ? I18n.t("common.none")
+                : root.enter-options[Math.clamp(root.selected.anim-enter, 0, root.enter-options.length - 1)];
+        }
+
+        if anim.open: SectionBody {
+            Row {
+                label: I18n.t("clipInspector.animIn");
+                Select {
+                    options: root.enter-options;
+                    current: root.selected.anim-enter;
+                    changed(index) => { root.set(ClipField.anim-enter, index); root.commit(); }
+                }
+            }
+
+            if root.selected.anim-enter > 0: Param {
+                label: I18n.t("clipInspector.inDuration");
+                value <=> root.anim-in-dur;
+                minimum: 0.05;
+                maximum: Math.max(0.1, Math.min(5.0, root.selected.duration * 0.5));
+                step: 0.05;
+                default-value: 0.45;
+                fmt: ParamFormat.seconds2;
+                unit: "s";
+                changed(v) => { root.set(ClipField.anim-enter-duration, v); root.commit(); }
+            }
+
+            Row {
+                label: I18n.t("clipInspector.animOut");
+                Select {
+                    options: root.exit-options;
+                    current: root.selected.anim-exit;
+                    changed(index) => { root.set(ClipField.anim-exit, index); root.commit(); }
+                }
+            }
+
+            if root.selected.anim-exit > 0: Param {
+                label: I18n.t("clipInspector.outDuration");
+                value <=> root.anim-out-dur;
+                minimum: 0.05;
+                maximum: Math.max(0.1, Math.min(5.0, root.selected.duration * 0.5));
+                step: 0.05;
+                default-value: 0.45;
+                fmt: ParamFormat.seconds2;
+                unit: "s";
+                changed(v) => { root.set(ClipField.anim-exit-duration, v); root.commit(); }
+            }
+
+            Row {
+                label: I18n.t("clipInspector.animLoop");
+                Select {
+                    options: root.loop-options;
+                    current: root.selected.anim-loop;
+                    changed(index) => { root.set(ClipField.anim-loop, index); root.commit(); }
+                }
+            }
+
+            if root.selected.anim-loop > 0: Param {
+                label: I18n.t("clipInspector.loopSpeed");
+                value <=> root.anim-loop-dur;
+                minimum: 0.15;
+                maximum: 5.0;
+                step: 0.05;
+                default-value: 1.2;
+                fmt: ParamFormat.seconds2;
+                unit: "s";
+                changed(v) => { root.set(ClipField.anim-loop-duration, v); root.commit(); }
             }
         }
     }
@@ -1398,6 +1540,177 @@ export component VideoPanel inherits VerticalLayout {
         }
     }
 
+    // Geometric shape mask (CapCut-style Linear Split, Mirror Band, Circle,
+    // Rounded Rectangle, Heart, 5-Point Star). Stored on the clip's visual
+    // chain as `chillstudio.shape-mask` so it composites on the GPU alongside
+    // effects and cutouts.
+    if !root.figure: Section {
+        mask := SectionHeader {
+            title: I18n.t("clipInspector.mask");
+            collapsible: true;
+            switchable: true;
+            on: root.mask-index >= 0;
+            summary: root.mask-index >= 0 ? I18n.t("common.on") : I18n.t("common.off");
+            switched(on) => {
+                if (on && root.mask-index < 0) {
+                    root.chain-add("chillstudio.shape-mask");
+                    root.commit();
+                } else if (!on && root.mask-index >= 0) {
+                    root.chain-remove(root.mask-index);
+                    root.commit();
+                }
+            }
+        }
+
+        if mask.open && root.mask-index >= 0: SectionBody {
+            VerticalLayout {
+                spacing: 0px;
+                for p in root.params: VerticalLayout {
+                    padding-bottom: p.entry == root.mask-index ? Theme.gap : 0px;
+
+                    if p.entry == root.mask-index && p.key == "shape": Row {
+                        label: I18n.t("clipInspector.maskShape");
+                        Select {
+                            options: root.mask-shapes;
+                            current: Math.clamp(Math.round(p.value), 0, root.mask-shapes.length - 1);
+                            changed(idx) => {
+                                root.chain-set-param(root.mask-index, "shape", idx);
+                                root.commit();
+                            }
+                        }
+                    }
+
+                    if p.entry == root.mask-index && p.key == "invert": SwitchRow {
+                        label: I18n.t("clipInspector.invertMask");
+                        checked: p.value >= 0.5;
+                        toggled(on) => {
+                            root.chain-set-param(root.mask-index, "invert", on ? 1 : 0);
+                            root.commit();
+                        }
+                    }
+
+                    if p.entry == root.mask-index && p.key != "shape" && p.key != "invert": Rectangle {
+                        property <AppliedParamData> data: p;
+                        height: mask-knob.preferred-height;
+                        changed data => { mask-knob.value = self.data.value; }
+
+                        mask-knob := Param {
+                            label: p.label;
+                            value: p.value;
+                            minimum: p.min;
+                            maximum: p.max;
+                            step: p.step;
+                            default-value: p.default-value;
+                            fmt: p.fmt;
+                            unit: p.unit;
+                            changed(v) => {
+                                root.chain-set-param(root.mask-index, p.key, v);
+                                root.commit();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Portrait Beauty Retouch & 3D Studio Relight quick drawers
+    if !root.figure: Section {
+        beauty := SectionHeader {
+            title: I18n.t("clipInspector.beautyRetouch");
+            collapsible: true;
+            switchable: true;
+            on: root.beauty-index >= 0;
+            summary: root.beauty-index >= 0 ? I18n.t("common.on") : I18n.t("common.off");
+            switched(on) => {
+                if (on && root.beauty-index < 0) {
+                    root.chain-add("chillstudio.beauty-retouch");
+                    root.commit();
+                } else if (!on && root.beauty-index >= 0) {
+                    root.chain-remove(root.beauty-index);
+                    root.commit();
+                }
+            }
+        }
+
+        if beauty.open && root.beauty-index >= 0: SectionBody {
+            VerticalLayout {
+                spacing: 0px;
+                for p in root.params: VerticalLayout {
+                    padding-bottom: p.entry == root.beauty-index ? Theme.gap : 0px;
+                    if p.entry == root.beauty-index: Rectangle {
+                        property <AppliedParamData> data: p;
+                        height: beauty-knob.preferred-height;
+                        changed data => { beauty-knob.value = self.data.value; }
+
+                        beauty-knob := Param {
+                            label: p.label;
+                            value: p.value;
+                            minimum: p.min;
+                            maximum: p.max;
+                            step: p.step;
+                            default-value: p.default-value;
+                            fmt: p.fmt;
+                            unit: p.unit;
+                            changed(v) => {
+                                root.chain-set-param(root.beauty-index, p.key, v);
+                                root.commit();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if !root.figure: Section {
+        relight := SectionHeader {
+            title: I18n.t("clipInspector.studioRelight");
+            collapsible: true;
+            switchable: true;
+            on: root.relight-index >= 0;
+            summary: root.relight-index >= 0 ? I18n.t("common.on") : I18n.t("common.off");
+            switched(on) => {
+                if (on && root.relight-index < 0) {
+                    root.chain-add("chillstudio.studio-relight");
+                    root.commit();
+                } else if (!on && root.relight-index >= 0) {
+                    root.chain-remove(root.relight-index);
+                    root.commit();
+                }
+            }
+        }
+
+        if relight.open && root.relight-index >= 0: SectionBody {
+            VerticalLayout {
+                spacing: 0px;
+                for p in root.params: VerticalLayout {
+                    padding-bottom: p.entry == root.relight-index ? Theme.gap : 0px;
+                    if p.entry == root.relight-index: Rectangle {
+                        property <AppliedParamData> data: p;
+                        height: relight-knob.preferred-height;
+                        changed data => { relight-knob.value = self.data.value; }
+
+                        relight-knob := Param {
+                            label: p.label;
+                            value: p.value;
+                            minimum: p.min;
+                            maximum: p.max;
+                            step: p.step;
+                            default-value: p.default-value;
+                            fmt: p.fmt;
+                            unit: p.unit;
+                            changed(v) => {
+                                root.chain-set-param(root.relight-index, p.key, v);
+                                root.commit();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // What is cut off the source before it is fitted. Fractions of the
     // source's own edges, so a crop survives a change of output size.
     if !root.figure: Section {
@@ -1596,6 +1909,7 @@ export component AudioPanel inherits VerticalLayout {
 
     callback set(field: ClipField, value: float);
     callback commit();
+    callback auto-duck();
 
     /// A fade longer than half the clip would overlap the other one.
     property <float> fade-limit: Math.max(0.1, Math.min(10, root.selected.duration / 2));
@@ -1673,6 +1987,15 @@ export component AudioPanel inherits VerticalLayout {
                 changed(v) => {
                     root.set(ClipField.volume, InspectorFmt.from-decibels(v));
                     root.commit();
+                }
+            }
+
+            Row {
+                label: "";
+                Button {
+                    label: I18n.t("clipInspector.autoDuck");
+                    ghost: true;
+                    clicked => { root.auto-duck(); }
                 }
             }
         }

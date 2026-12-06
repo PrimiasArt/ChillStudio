@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "lowpass=f=6500,aecho=0.8:0.86:170|330:0.47|0.30,alimiter=limit=0.93"
+
+[[case]]
+name = "minimum"
+at = "min"
+chain = "lowpass=f=6500,aecho=0.8:0.86:170|330:0.25|0.15,alimiter=limit=0.93"
+
+[[case]]
+name = "maximum"
+at = "max"
+chain = "lowpass=f=6500,aecho=0.8:0.86:170|330:0.65|0.42,alimiter=limit=0.93"

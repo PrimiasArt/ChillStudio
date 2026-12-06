@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "highpass=f=180,lowpass=f=6200,acrusher=bits=5:mode=lin:mix=0.58,alimiter=limit=0.88"
+
+[[case]]
+name = "minimum"
+at = "min"
+chain = "highpass=f=180,lowpass=f=6200,acrusher=bits=5:mode=lin:mix=0.23,alimiter=limit=0.88"
+
+[[case]]
+name = "maximum"
+at = "max"
+chain = "highpass=f=180,lowpass=f=6200,acrusher=bits=5:mode=lin:mix=0.86,alimiter=limit=0.88"

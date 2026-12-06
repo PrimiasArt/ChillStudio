@@ -738,6 +738,94 @@ pub fn build_project_from_manifest(
     Ok((info, session))
 }
 
+/// Computes 1-Click Auto Ducking [`Command`]s for `target_clip_id` (or the
+/// longest background audio clip on the active timeline), lowering its gain
+/// smoothly whenever speech or dialogue plays on sibling tracks.
+pub fn compute_auto_duck_commands(
+    project: &Project,
+    target_clip_id: Option<&str>,
+) -> Vec<Command> {
+    use chillstudio_project::model::ClipKind;
+    let timeline = project.active();
+    let target = match target_clip_id {
+        Some(id) => timeline.clip(id).cloned(),
+        None => timeline
+            .clips
+            .iter()
+            .filter(|c| c.kind == ClipKind::Audio && c.muted != Some(true))
+            .max_by(|a, b| a.duration.total_cmp(&b.duration))
+            .cloned(),
+    };
+    let Some(music) = target else {
+        return Vec::new();
+    };
+
+    let mut speech_spans: Vec<(f64, f64)> = Vec::new();
+    for clip in &timeline.clips {
+        if clip.id == music.id || clip.muted == Some(true) {
+            continue;
+        }
+        let track_muted = timeline
+            .tracks
+            .iter()
+            .find(|t| t.id == clip.track_id)
+            .is_some_and(|t| t.muted);
+        if track_muted {
+            continue;
+        }
+        let has_sound = match clip.kind {
+            ClipKind::Audio => clip.track_id != music.track_id,
+            ClipKind::Video => project
+                .media_by_id(&clip.media_id)
+                .is_some_and(|m| m.has_audio),
+            _ => false,
+        };
+        if !has_sound {
+            continue;
+        }
+        let Some(media) = project.media_by_id(&clip.media_id) else {
+            continue;
+        };
+        let speed = clip.speed.max(0.0625);
+        let opts = chillstudio_media::AudioOptions {
+            start: Some(clip.source_start),
+            duration: Some(clip.duration * speed),
+            filters: Vec::new(),
+            rate: 8_000,
+            channels: 1,
+            format: chillstudio_media::SampleFormat::F32,
+            stream: clip.audio_stream.map(|s| s as usize),
+        };
+        if let Ok(mut dec) = chillstudio_media::AudioDecoder::open(&media.path, &opts)
+            && let Ok(samples) = dec.collect_f32()
+        {
+            for (s0, s1) in
+                chillstudio_project::smart::find_speech_spans(&samples, 8_000, 1, -35.0, 0.14, 0.45)
+            {
+                speech_spans.push((clip.start + s0 / speed, clip.start + s1 / speed));
+            }
+        }
+    }
+
+    // Fallback to caption/title spans if no sibling audio stream yielded spans.
+    if speech_spans.is_empty() {
+        for clip in &timeline.clips {
+            if clip.kind == ClipKind::Text {
+                speech_spans.push((clip.start, clip.start + clip.duration));
+            }
+        }
+    }
+
+    chillstudio_project::smart::auto_duck_commands(
+        &music.id,
+        music.start,
+        music.duration,
+        music.volume,
+        &speech_spans,
+        0.22,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

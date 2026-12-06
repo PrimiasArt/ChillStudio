@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "aphaser=type=t:speed=2.12:decay=0.72,flanger=delay=3:depth=6:speed=1.4,acrusher=bits=7:mode=lin:mix=0.23,equalizer=f=2200:t=q:w=1.8:g=4.0,alimiter=limit=0.92"
+
+[[case]]
+name = "minimum"
+at = "min"
+chain = "aphaser=type=t:speed=1.02:decay=0.72,flanger=delay=3:depth=6:speed=1.4,acrusher=bits=7:mode=lin:mix=0.08,equalizer=f=2200:t=q:w=1.8:g=4.0,alimiter=limit=0.92"
+
+[[case]]
+name = "maximum"
+at = "max"
+chain = "aphaser=type=t:speed=3.00:decay=0.72,flanger=delay=3:depth=6:speed=1.4,acrusher=bits=7:mode=lin:mix=0.35,equalizer=f=2200:t=q:w=1.8:g=4.0,alimiter=limit=0.92"

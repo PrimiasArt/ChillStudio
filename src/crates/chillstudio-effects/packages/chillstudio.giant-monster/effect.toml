@@ -1,0 +1,23 @@
+[effect]
+id = "chillstudio.giant-monster"
+name = "Giant Monster"
+kind = "audio"
+category = "Voice"
+order = 52
+intensity = "growl"
+description = "Colossal low-pitched titan voice with sub-bass rumble and cavern slap."
+
+[[param]]
+key = "growl"
+label = "Size"
+min = 3.0
+max = 9.0
+default = 7.0
+step = 0.5
+unit = "st"
+
+[ffmpeg]
+let = [
+  "ratio = pow(2, (0 - growl) / 12)",
+]
+chain = "aresample=48000,asetrate={fixed(48000 * ratio, 6)},aresample=48000,atempo={fixed(1 / ratio, 8)},equalizer=f=85:t=q:w=1.1:g=5.5,aecho=0.8:0.75:95:0.28,alimiter=limit=0.92"

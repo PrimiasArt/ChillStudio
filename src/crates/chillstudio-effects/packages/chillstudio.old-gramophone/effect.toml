@@ -1,0 +1,20 @@
+[effect]
+id = "chillstudio.old-gramophone"
+name = "1920s Gramophone"
+kind = "audio"
+category = "Tone"
+order = 62
+intensity = "age"
+description = "Nostalgic brass horn phonograph midrange tone."
+
+[[param]]
+key = "age"
+label = "Antique Horn"
+min = 10.0
+max = 100.0
+default = 60.0
+step = 1.0
+unit = "%"
+
+[ffmpeg]
+chain = "highpass=f=480,lowpass=f=3100,equalizer=f=1350:t=q:w=2.0:g={fixed(3.0 + age / 100 * 5.0, 2)},acrusher=bits=8:mode=lin:mix=0.15,alimiter=limit=0.90"
