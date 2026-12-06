@@ -323,8 +323,8 @@ export component CaptionsDialog inherits Modal {
                         y: chip-box.pad;
                         width: chip-box.width - 2 * chip-box.pad;
                         height: chip-box.height - 2 * chip-box.pad;
-                        viewport-width: self.width;
-                        viewport-height: Math.max(self.height, chip-box.chip-rows * (chip-box.cell-h + chip-box.gap));
+                        content-width: self.width;
+                        content-height: Math.max(self.height, chip-box.chip-rows * (chip-box.cell-h + chip-box.gap));
 
                         for chip[idx] in root.data.chips: Rectangle {
                             x: Math.mod(idx, 4) * (chip-flick.width + 5px) / 4;

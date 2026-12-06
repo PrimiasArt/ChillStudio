@@ -2981,7 +2981,7 @@ mod tests {
             None,
         );
         assert_eq!(cmds.len(), 2);
-        let mut editor = crate::Editor::new(Project::new("SubTest"));
+        let mut editor = Editor::new();
         editor.apply(Command::Batch { commands: cmds }).unwrap();
         let exported_vtt = export_vtt(editor.project().active());
         let reparsed = import_subtitles(&exported_vtt);
