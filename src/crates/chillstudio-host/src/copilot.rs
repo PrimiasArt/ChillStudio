@@ -754,7 +754,7 @@ pub fn compute_auto_duck_commands(
             .iter()
             .filter(|c| c.kind == ClipKind::Audio && c.muted != Some(true))
             .max_by(|a, b| a.duration.total_cmp(&b.duration))
-            .cloned(),
+            .map(|c| (**c).clone()),
     };
     let Some(music) = target else {
         return Vec::new();

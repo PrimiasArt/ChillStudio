@@ -587,7 +587,7 @@ pub fn export_vtt(timeline: &Timeline) -> String {
 }
 
 fn parse_subtitle_timestamp(token: &str) -> Option<f64> {
-    let clean = token.trim().split_whitespace().next()?;
+    let clean = token.split_whitespace().next()?;
     let (hms, millis_part) = match clean.split_once([',', '.']) {
         Some((l, r)) => (l, Some(r)),
         None => (clean, None),

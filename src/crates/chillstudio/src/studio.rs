@@ -5099,13 +5099,13 @@ impl Studio {
                     .as_ref()
                     .is_none_or(|(r, best_ov, _)| row > *r || (row == *r && ov > *best_ov))
                 {
-                    best_below = Some((row, ov, candidate.clone()));
+                    best_below = Some((row, ov, (**candidate).clone()));
                 }
             } else if best_above
                 .as_ref()
                 .is_none_or(|(r, best_ov, _)| row < *r || (row == *r && ov > *best_ov))
             {
-                best_above = Some((row, ov, candidate.clone()));
+                best_above = Some((row, ov, (**candidate).clone()));
             }
         }
 
@@ -5298,7 +5298,7 @@ impl Studio {
                     .as_ref()
                     .is_none_or(|(r, best_ov, _)| row > *r || (row == *r && ov > *best_ov))
             {
-                best_base = Some((row, ov, candidate.clone()));
+                best_base = Some((row, ov, (**candidate).clone()));
             }
         }
         let Some((_, _, base)) = best_base else {
