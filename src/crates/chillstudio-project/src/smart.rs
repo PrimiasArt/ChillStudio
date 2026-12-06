@@ -659,13 +659,12 @@ pub fn import_subtitles(raw: &str) -> Vec<(f64, f64, String)> {
             continue;
         }
         let first_upper = lines[0].to_ascii_uppercase();
-        if first_upper.starts_with("WEBVTT")
+        if (first_upper.starts_with("WEBVTT")
             || first_upper.starts_with("NOTE")
-            || first_upper.starts_with("STYLE")
+            || first_upper.starts_with("STYLE"))
+            && !lines.iter().any(|l| l.contains("-->"))
         {
-            if !lines.iter().any(|l| l.contains("-->")) {
-                continue;
-            }
+            continue;
         }
         let Some(arrow_pos) = lines.iter().position(|l| l.contains("-->")) else {
             continue;

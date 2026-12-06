@@ -496,7 +496,7 @@ pub fn render_sfx_samples(spec: &SfxSpec) -> Vec<f32> {
             let mut cur_gate = 1.0_f32;
             let mut cur_pan = 0.0_f32;
             for i in 0..frames {
-                if i % slice_len == 0 {
+                if i.is_multiple_of(slice_len) {
                     let r = (grng.next_f32() + 1.0) * 0.5;
                     cur_freq = base_hz * (0.35 + r * 2.4);
                     cur_gate = if grng.next_f32() > -0.45 { 1.0 } else { 0.08 };
@@ -685,7 +685,7 @@ fn render_signal(kind: SignalKind, out: &mut [f32], frames: usize, sr: f32, rng:
             let step = (frames / rate).max(1);
             for k in 0..rate {
                 let s0 = k * step;
-                let f = if k % 2 == 0 { 2200.0 } else { 1650.0 };
+                let f = if k.is_multiple_of(2) { 2200.0 } else { 1650.0 };
                 let len = (0.015 * sr) as usize;
                 for j in 0..len {
                     if s0 + j < frames {
@@ -795,7 +795,7 @@ mod tests {
         for spec in &BUILTIN_SFX {
             assert!(ids.insert(spec.id), "duplicate SFX id {}", spec.id);
             let samples = render_sfx_samples(spec);
-            assert!(samples.len() >= 128 && samples.len() % 2 == 0);
+            assert!(samples.len() >= 128 && samples.len().is_multiple_of(2));
             let peak = samples.iter().fold(0.0_f32, |a, &s| a.max(s.abs()));
             assert!(
                 peak > 0.5 && peak <= 0.99,

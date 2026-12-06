@@ -611,7 +611,7 @@ impl CaptionsPane {
                 .into_iter()
                 .enumerate()
                 .filter_map(|(seg_i, (_, id, scale))| {
-                    (seg_i % 2 == 1).then(|| Command::SetClipTransform {
+                    (!seg_i.is_multiple_of(2)).then(|| Command::SetClipTransform {
                         clip_id: id,
                         scale: Some((scale * 1.12).clamp(0.05, 8.0)),
                         offset_x: None,

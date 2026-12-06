@@ -107,11 +107,11 @@ fn patch_cost(plane: &PlanarFrame, tpl: &[[f32; 4]; PATCH_LEN], ix: isize, iy: i
     }
     cand_mean /= PATCH_LEN as f32;
     let mut err = 0.0f32;
-    for i in 0..PATCH_LEN {
-        let dl = (cand[i][3] - cand_mean) - tpl[i][3];
-        let dr = cand[i][0] - tpl[i][0];
-        let dg = cand[i][1] - tpl[i][1];
-        let db = cand[i][2] - tpl[i][2];
+    for (c_px, t_px) in cand.iter().zip(tpl.iter()) {
+        let dl = (c_px[3] - cand_mean) - t_px[3];
+        let dr = c_px[0] - t_px[0];
+        let dg = c_px[1] - t_px[1];
+        let db = c_px[2] - t_px[2];
         err += dl * dl * 2.2 + (dr * dr + dg * dg + db * db) * 0.45;
     }
     err / (PATCH_LEN as f32)
@@ -287,9 +287,9 @@ pub fn track_frames(
         coords[i] = (mx, my);
         if cost < 0.045 {
             let fresh = extract_patch(&planes[i], mx, my);
-            for k in 0..PATCH_LEN {
-                for c in 0..4 {
-                    work_tpl[k][c] = orig_tpl[k][c] * 0.86 + fresh[k][c] * 0.14;
+            for ((w_px, o_px), f_px) in work_tpl.iter_mut().zip(orig_tpl.iter()).zip(fresh.iter()) {
+                for ((w_c, o_c), f_c) in w_px.iter_mut().zip(o_px.iter()).zip(f_px.iter()) {
+                    *w_c = *o_c * 0.86 + *f_c * 0.14;
                 }
             }
         }
@@ -307,9 +307,9 @@ pub fn track_frames(
         coords[i] = (mx, my);
         if cost < 0.045 {
             let fresh = extract_patch(&planes[i], mx, my);
-            for k in 0..PATCH_LEN {
-                for c in 0..4 {
-                    work_tpl[k][c] = orig_tpl[k][c] * 0.86 + fresh[k][c] * 0.14;
+            for ((w_px, o_px), f_px) in work_tpl.iter_mut().zip(orig_tpl.iter()).zip(fresh.iter()) {
+                for ((w_c, o_c), f_c) in w_px.iter_mut().zip(o_px.iter()).zip(f_px.iter()) {
+                    *w_c = *o_c * 0.86 + *f_c * 0.14;
                 }
             }
         }

@@ -230,10 +230,10 @@ impl Studio {
             return;
         }
         self.flush_commit();
-        if self.selection.is_empty() {
-            if let Some(id) = self.menu_target.clone() {
-                self.selection = vec![id];
-            }
+        if self.selection.is_empty()
+            && let Some(id) = self.menu_target.clone()
+        {
+            self.selection = vec![id];
         }
         if self.selection.iter().any(|id| {
             self.clip(id)
